@@ -11,3 +11,229 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+enum Role {
+  ADMIN
+  STAFF
+  TEACHER
+  STUDENT
+}
+
+enum EducationLevel {
+  SD
+  SMP
+  SMA
+}
+
+enum SchoolStatus {
+  PUBLIC
+  PRIVATE
+}
+
+enum AttendanceStatus {
+  HADIR
+  IZIN
+  SAKIT
+  ALPA
+}
+
+model User {
+  id           String   @id @default(cuid())
+  identifier   String   @unique // Wajib ada: misal kode/nomor induk atau ID unik akun
+  email        String?  @unique // Opsional: siswa SD bisa null
+  username     String?  @unique // Opsional: jika user menggunakan username
+  passwordHash String
+  image        String?
+  fullName     String
+  phone        String?
+  address      String?
+  roles        Role[] // Mendukung multi-role, misal [TEACHER, STAFF]
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  staffProfile   StaffProfile?
+  teacherProfile TeacherProfile?
+  studentProfile StudentProfile?
+
+  // Relasi dokumentasi yang diunggah user (biasanya staff)
+  uploadedDocumentations ActivityDocumentation[]
+}
+
+model StaffProfile {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position String? // Misal: Admin Operasional, Koordinator Akademik
+  notes    String?
+}
+
+model TeacherProfile {
+  id     String  @id @default(cuid())
+  userId String  @unique
+  user   User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bio    String?
+
+  subjects  TeacherSubject[]
+  grades    TeacherGradeLevel[]
+  rates     TeacherRate[]
+  schedules Schedule[]
+}
+
+model StudentProfile {
+  id            String  @id @default(cuid())
+  userId        String  @unique
+  user          User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  parentName    String?
+  parentPhone   String?
+  monthlyTarget Int     @default(16) // Target sesi/bulan (standar 16, fleksibel kurang/lebih)
+
+  academicHistories StudentAcademicHistory[]
+  scheduleItems     ScheduleStudent[]
+}
+
+model School {
+  id          String         @id @default(cuid())
+  name        String         @unique
+  status      SchoolStatus // PUBLIC, PRIVATE
+  level       EducationLevel // SD, SMP, atau SMA
+  address     String?
+  maps        String?
+  email       String?
+  phoneNumber String?
+  website     String?
+  linkRef     String? // Link referensi data sekolah
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  histories StudentAcademicHistory[]
+}
+
+// Menyimpan riwayat sekolah & kelas siswa agar data lama tetap terjaga untuk analisis potensi sekolah
+model StudentAcademicHistory {
+  id           String         @id @default(cuid())
+  studentId    String
+  student      StudentProfile @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  schoolId     String
+  school       School         @relation(fields: [schoolId], references: [id], onDelete: Restrict)
+  level        EducationLevel
+  className    String // Misal: "6A", "8B", "12 IPA 1"
+  academicYear String // Misal: "2026/2027"
+  isCurrent    Boolean        @default(true)
+  createdAt    DateTime       @default(now())
+}
+
+model Subject {
+  id        String   @id @default(cuid())
+  name      String   @unique // Misal: Matematika, Fisika, Bahasa Inggris
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  teachers  TeacherSubject[]
+  schedules Schedule[]
+}
+
+model GradeLevel {
+  id        String         @id @default(cuid())
+  name      String         @unique // Misal: Kelas 4 SD, Kelas 9 SMP, Kelas 12 SMA
+  level     EducationLevel // SD, SMP, atau SMA
+  createdAt DateTime       @default(now())
+
+  teachers  TeacherGradeLevel[]
+  schedules Schedule[]
+}
+
+// Guru bisa mengajar lebih dari 1 mata pelajaran
+model TeacherSubject {
+  teacherId String
+  subjectId String
+  teacher   TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  subject   Subject        @relation(fields: [subjectId], references: [id], onDelete: Cascade)
+
+  @@id([teacherId, subjectId])
+}
+
+// Guru bisa mengajar untuk banyak kelas/tingkatan
+model TeacherGradeLevel {
+  teacherId    String
+  gradeLevelId String
+  teacher      TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  gradeLevel   GradeLevel     @relation(fields: [gradeLevelId], references: [id], onDelete: Cascade)
+
+  @@id([teacherId, gradeLevelId])
+}
+
+// Tarif upah per sesi berdasarkan jenjang (SD/SMP/SMA) dan tahun berlaku
+model TeacherRate {
+  id             String         @id @default(cuid())
+  teacherId      String
+  teacher        TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  educationLevel EducationLevel // SD, SMP, SMA
+  effectiveYear  Int // Misal: 2025, 2026
+  ratePerSession Int // Nominal rupiah per sesi
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  @@unique([teacherId, educationLevel, effectiveYear])
+}
+
+model SessionTime {
+  id        String   @id @default(cuid())
+  label     String   @unique // Misal: "Sesi 1 (13:00 - 14:30)"
+  startTime String // Format "HH:mm", misal "13:00"
+  endTime   String // Format "HH:mm", misal "14:30"
+  createdAt DateTime @default(now())
+
+  schedules Schedule[]
+}
+
+// Jadwal dinamis/privat per pertemuan
+model Schedule {
+  id            String         @id @default(cuid())
+  sessionDate   DateTime // Tanggal pertemuan
+  teacherId     String
+  teacher       TeacherProfile @relation(fields: [teacherId], references: [id], onDelete: Restrict)
+  subjectId     String
+  subject       Subject        @relation(fields: [subjectId], references: [id], onDelete: Restrict)
+  gradeLevelId  String
+  gradeLevel    GradeLevel     @relation(fields: [gradeLevelId], references: [id], onDelete: Restrict)
+  sessionTimeId String
+  sessionTime   SessionTime    @relation(fields: [sessionTimeId], references: [id], onDelete: Restrict)
+
+  // Diisi oleh guru pada jadwal pertemuannya
+  topicSummary String? // Materi yang disampaikan
+  materialUrl  String? // URL file materi (via src/lib/storage.ts)
+  materialName String? // Nama file asli materi
+  isCompleted  Boolean  @default(false) // Menandai sesi sudah terlaksana untuk rekap upah
+  notes        String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  students ScheduleStudent[]
+}
+
+// Daftar siswa yang dijadwalkan & kehadirannya pada jadwal tersebut
+model ScheduleStudent {
+  id         String           @id @default(cuid())
+  scheduleId String
+  schedule   Schedule         @relation(fields: [scheduleId], references: [id], onDelete: Cascade)
+  studentId  String
+  student    StudentProfile   @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  status     AttendanceStatus @default(HADIR)
+  notes      String?
+
+  @@unique([scheduleId, studentId])
+}
+
+// Dokumentasi kegiatan yang diunggah oleh Staff
+model ActivityDocumentation {
+  id           String   @id @default(cuid())
+  title        String
+  description  String?
+  activityDate DateTime
+  fileUrl      String // Via src/lib/storage.ts
+  fileName     String
+  uploadedById String
+  uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime @default(now())
+}
