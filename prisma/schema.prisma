@@ -179,7 +179,7 @@ model TeacherRate {
 
 model SessionTime {
   id        String   @id @default(cuid())
-  label     String   @unique // Misal: "Sesi 1 (13:00 - 14:30)"
+  label     String   @unique // Misal: "Sesi 1 (16:30 - 17:45)"
   startTime String // Format "HH:mm", misal "13:00"
   endTime   String // Format "HH:mm", misal "14:30"
   createdAt DateTime @default(now())
