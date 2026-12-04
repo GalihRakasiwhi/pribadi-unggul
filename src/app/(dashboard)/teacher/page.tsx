@@ -1,4 +1,4 @@
-import { RoleDashboardCard } from "@/components/shared/role-dashboard-card";
+import { RoleOverview } from "@/components/shared/role-overview";
 import { requireRouteRole } from "@/lib/route-guard";
 
 export const instant = false;
@@ -7,10 +7,11 @@ export default async function TeacherDashboardPage() {
   const user = await requireRouteRole(["TEACHER"]);
 
   return (
-    <RoleDashboardCard
+    <RoleOverview
       title="Dashboard Guru"
-      description="Ringkasan jadwal mengajar, materi, dan rekap sesi Anda."
+      description="Kelola jadwal mengajar, absensi siswa, materi pertemuan, dan pantau rekap upah."
       user={user}
+      baseHref="/teacher"
     />
   );
 }
