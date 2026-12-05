@@ -7,6 +7,7 @@ import {
   createStaffUserAction,
   deleteStaffUserAction,
   toggleStaffAssistPermissionAction,
+  toggleStaffTeacherRolePermissionAction,
   toggleStaffUserStatusAction,
   updateUserIdentifierAction,
   updateUserRolesAction,
@@ -41,6 +42,7 @@ export interface AdminUserListItem {
   isActive: boolean;
   position: string | null;
   canAssistSessionInput: boolean;
+  canManageTeacherStaffRole: boolean;
   historicalCount: number;
 }
 
@@ -58,6 +60,7 @@ interface CreateUserFormState {
   position: string;
   notes: string;
   canAssistSessionInput: boolean;
+  canManageTeacherStaffRole: boolean;
   roles: Role[];
 }
 
@@ -73,6 +76,7 @@ const EMPTY_CREATE_FORM: CreateUserFormState = {
   position: "",
   notes: "",
   canAssistSessionInput: false,
+  canManageTeacherStaffRole: false,
   roles: ["STAFF"],
 };
 
@@ -258,6 +262,25 @@ export function AdminUsersManager({
         return;
       }
       setSuccessMsg("Izin bantuan input absensi & materi berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleToggleTeacherRolePermission(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await toggleStaffTeacherRolePermissionAction(userId);
+      if (!result.success) {
+        setErrorMsg(
+          result.error ?? "Gagal mengubah izin kelola role STAFF guru."
+        );
+        return;
+      }
+      setSuccessMsg("Izin kelola role STAFF pada akun guru berhasil diperbarui.");
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -532,7 +555,7 @@ export function AdminUsersManager({
               </div>
 
               {(form.roles.includes("STAFF") || form.roles.includes("ADMIN")) && (
-                <div className="rounded-lg border p-3">
+                <div className="space-y-2.5 rounded-lg border p-3">
                   <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
                     <input
                       type="checkbox"
@@ -549,6 +572,25 @@ export function AdminUsersManager({
                     <span>
                       Izinkan bantu input absensi &amp; materi jadwal (khusus
                       Staff terpilih)
+                    </span>
+                  </label>
+
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      checked={form.canManageTeacherStaffRole}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          canManageTeacherStaffRole: e.target.checked,
+                        })
+                      }
+                      disabled={isBusy}
+                      className="size-4 rounded border-input"
+                    />
+                    <span>
+                      Izinkan kelola role STAFF pada akun Guru (khusus Staff
+                      terpilih)
                     </span>
                   </label>
                 </div>
@@ -674,6 +716,13 @@ export function AdminUsersManager({
                                 Izin Input Absensi/Materi
                               </span>
                             )}
+                          {u.roles.includes("STAFF") &&
+                            !u.roles.includes("ADMIN") &&
+                            u.canManageTeacherStaffRole && (
+                              <span className="rounded bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-700 dark:text-violet-400">
+                                Izin Role Staff Guru
+                              </span>
+                            )}
                         </div>
 
                         <p className="text-xs text-muted-foreground">
@@ -737,19 +786,43 @@ export function AdminUsersManager({
 
                         {u.roles.includes("STAFF") &&
                           !u.roles.includes("ADMIN") && (
-                            <Button
-                              type="button"
-                              variant={
-                                u.canAssistSessionInput ? "default" : "outline"
-                              }
-                              size="sm"
-                              onClick={() => handleToggleAssistPermission(u.id)}
-                              disabled={isBusy}
-                            >
-                              {u.canAssistSessionInput
-                                ? "Cabut Izin Absensi/Materi"
-                                : "Izinkan Absensi/Materi"}
-                            </Button>
+                            <>
+                              <Button
+                                type="button"
+                                variant={
+                                  u.canAssistSessionInput
+                                    ? "default"
+                                    : "outline"
+                                }
+                                size="sm"
+                                onClick={() =>
+                                  handleToggleAssistPermission(u.id)
+                                }
+                                disabled={isBusy}
+                              >
+                                {u.canAssistSessionInput
+                                  ? "Cabut Izin Absensi/Materi"
+                                  : "Izinkan Absensi/Materi"}
+                              </Button>
+
+                              <Button
+                                type="button"
+                                variant={
+                                  u.canManageTeacherStaffRole
+                                    ? "default"
+                                    : "outline"
+                                }
+                                size="sm"
+                                onClick={() =>
+                                  handleToggleTeacherRolePermission(u.id)
+                                }
+                                disabled={isBusy}
+                              >
+                                {u.canManageTeacherStaffRole
+                                  ? "Cabut Izin Role Staff Guru"
+                                  : "Izinkan Role Staff Guru"}
+                              </Button>
+                            </>
                           )}
 
                         {!isSelf && (

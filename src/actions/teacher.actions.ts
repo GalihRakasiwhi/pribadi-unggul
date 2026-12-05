@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { Prisma, Role } from "@/generated/prisma/client";
 import {
+  type AuthUser,
   ForbiddenError,
   hashPassword,
   requireRole,
@@ -58,11 +59,29 @@ function revalidateTeacherPaths() {
   revalidatePath("/staff");
 }
 
+async function canActorManageTeacherStaffRole(
+  actor: AuthUser
+): Promise<boolean> {
+  if (actor.roles.includes("ADMIN")) {
+    return true;
+  }
+
+  if (actor.roles.includes("STAFF")) {
+    const staffProfile = await prisma.staffProfile.findUnique({
+      where: { userId: actor.id },
+      select: { canManageTeacherStaffRole: true },
+    });
+    return Boolean(staffProfile?.canManageTeacherStaffRole);
+  }
+
+  return false;
+}
+
 export async function createTeacherAction(
   input: CreateTeacherInput
 ): Promise<TeacherActionResult> {
   try {
-    await requireRole(["ADMIN", "STAFF"]);
+    const actor = await requireRole(["ADMIN", "STAFF"]);
     const parsed = createTeacherSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -72,6 +91,16 @@ export async function createTeacherAction(
     }
 
     const data = parsed.data;
+    if (data.isAlsoStaff) {
+      const canManageStaffRole = await canActorManageTeacherStaffRole(actor);
+      if (!canManageStaffRole) {
+        return {
+          success: false,
+          error:
+            "Anda tidak memiliki izin untuk menetapkan role STAFF pada akun guru.",
+        };
+      }
+    }
     const passwordHash = await hashPassword(data.password);
     const roles: Role[] = data.isAlsoStaff
       ? [Role.TEACHER, Role.STAFF]
@@ -172,9 +201,27 @@ export async function updateTeacherAction(
       ? await hashPassword(data.password)
       : undefined;
 
+    const wasStaff = existing.user.roles.includes(Role.STAFF);
+    const isChangingStaffRole = data.isAlsoStaff !== wasStaff;
+
+    if (isChangingStaffRole) {
+      const canManageStaffRole = await canActorManageTeacherStaffRole(actor);
+      if (!canManageStaffRole) {
+        return {
+          success: false,
+          error:
+            "Anda tidak memiliki izin untuk mengubah role STAFF pada akun guru.",
+        };
+      }
+    }
+
+    const effectiveIsAlsoStaff = isChangingStaffRole
+      ? data.isAlsoStaff
+      : wasStaff;
+
     // Pertahankan role ADMIN bila akun sudah memilikinya
     const nextRoles: Role[] = [Role.TEACHER];
-    if (data.isAlsoStaff) {
+    if (effectiveIsAlsoStaff) {
       nextRoles.push(Role.STAFF);
     }
     if (existing.user.roles.includes(Role.ADMIN)) {
@@ -202,7 +249,7 @@ export async function updateTeacherAction(
         data: { bio: data.bio },
       });
 
-      if (data.isAlsoStaff && !existing.user.staffProfile) {
+      if (effectiveIsAlsoStaff && !existing.user.staffProfile) {
         await tx.staffProfile.create({
           data: { userId: existing.userId },
         });

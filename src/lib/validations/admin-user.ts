@@ -36,6 +36,7 @@ export const createStaffUserSchema = z.object({
   position: optionalTextSchema,
   notes: optionalTextSchema,
   canAssistSessionInput: z.boolean().default(false),
+  canManageTeacherStaffRole: z.boolean().default(false),
   roles: uniqueRolesSchema,
 });
 

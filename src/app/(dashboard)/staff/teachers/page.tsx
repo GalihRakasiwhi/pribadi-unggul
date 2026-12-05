@@ -7,6 +7,17 @@ export const instant = false;
 export default async function StaffTeachersPage() {
   const user = await requireRouteRole(["ADMIN", "STAFF"]);
 
+  let canManageTeacherStaffRole = user.roles.includes("ADMIN");
+  if (!canManageTeacherStaffRole && user.roles.includes("STAFF")) {
+    const actorStaffProfile = await prisma.staffProfile.findUnique({
+      where: { userId: user.id },
+      select: { canManageTeacherStaffRole: true },
+    });
+    canManageTeacherStaffRole = Boolean(
+      actorStaffProfile?.canManageTeacherStaffRole
+    );
+  }
+
   const [teacherRows, subjects, gradeLevels] = await Promise.all([
     prisma.teacherProfile.findMany({
       orderBy: { user: { fullName: "asc" } },
@@ -75,6 +86,7 @@ export default async function StaffTeachersPage() {
       subjects={subjects}
       gradeLevels={gradeLevels}
       canEditIdentifier={user.roles.includes("ADMIN")}
+      canManageTeacherStaffRole={canManageTeacherStaffRole}
     />
   );
 }

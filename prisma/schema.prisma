@@ -68,12 +68,13 @@ model User {
 }
 
 model StaffProfile {
-  id                    String  @id @default(cuid())
-  userId                String  @unique
-  user                  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  position              String? // Misal: Admin Operasional, Koordinator Akademik
-  notes                 String?
-  canAssistSessionInput Boolean @default(false) // Izin khusus membantu input absensi & materi jadwal
+  id                        String  @id @default(cuid())
+  userId                    String  @unique
+  user                      User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position                  String? // Misal: Admin Operasional, Koordinator Akademik
+  notes                     String?
+  canAssistSessionInput     Boolean @default(false) // Izin khusus membantu input absensi & materi jadwal
+  canManageTeacherStaffRole Boolean @default(false) // Izin khusus menambah/melepas role STAFF pada akun guru
 }
 
 model TeacherProfile {
