@@ -116,6 +116,7 @@ export async function createStaffUserAction(
             position: data.position,
             notes: data.notes,
             canAssistSessionInput: data.canAssistSessionInput,
+            canManageTeacherStaffRole: data.canManageTeacherStaffRole,
           },
         });
       }
@@ -430,6 +431,50 @@ export async function toggleStaffAssistPermissionAction(
 
     revalidateAdminUserPaths();
     revalidatePath("/staff/schedules");
+    return { success: true };
+  } catch (error) {
+    return handleAdminUserError(error);
+  }
+}
+
+export async function toggleStaffTeacherRolePermissionAction(
+  userId: string
+): Promise<AdminUserActionResult> {
+  try {
+    await requireRole(["ADMIN"]);
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: {
+        id: true,
+        roles: true,
+        staffProfile: {
+          select: { canManageTeacherStaffRole: true },
+        },
+      },
+    });
+
+    if (!target) {
+      return { success: false, error: "Akun pengguna tidak ditemukan." };
+    }
+
+    if (!target.roles.includes("STAFF") && !target.roles.includes("ADMIN")) {
+      return {
+        success: false,
+        error: "Izin ini hanya berlaku untuk akun ber-role STAFF.",
+      };
+    }
+
+    const nextValue = !(target.staffProfile?.canManageTeacherStaffRole ?? false);
+
+    await prisma.staffProfile.upsert({
+      where: { userId },
+      update: { canManageTeacherStaffRole: nextValue },
+      create: { userId, canManageTeacherStaffRole: nextValue },
+    });
+
+    revalidateAdminUserPaths();
+    revalidatePath("/staff/teachers");
     return { success: true };
   } catch (error) {
     return handleAdminUserError(error);

@@ -116,6 +116,7 @@ interface TeachersManagerProps {
   subjects: MasterSubjectOption[];
   gradeLevels: MasterGradeOption[];
   canEditIdentifier: boolean;
+  canManageTeacherStaffRole: boolean;
 }
 
 export function TeachersManager({
@@ -123,6 +124,7 @@ export function TeachersManager({
   subjects,
   gradeLevels,
   canEditIdentifier,
+  canManageTeacherStaffRole,
 }: TeachersManagerProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -509,22 +511,46 @@ export function TeachersManager({
                 </div>
               </div>
 
-              <div className="rounded-lg border p-3">
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
-                  <input
-                    type="checkbox"
-                    checked={form.isAlsoStaff}
-                    onChange={(e) =>
-                      setForm({ ...form, isAlsoStaff: e.target.checked })
-                    }
-                    disabled={isBusy}
-                    className="size-4 rounded border-input"
-                  />
-                  <span>
-                    Merangkap sebagai Staff (Multi-Role: Guru &amp; Staff)
-                  </span>
-                </label>
-              </div>
+              {canManageTeacherStaffRole ? (
+                <div className="rounded-lg border p-3">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      checked={form.isAlsoStaff}
+                      onChange={(e) =>
+                        setForm({ ...form, isAlsoStaff: e.target.checked })
+                      }
+                      disabled={isBusy}
+                      className="size-4 rounded border-input"
+                    />
+                    <span>
+                      Merangkap sebagai Staff (Multi-Role: Guru &amp; Staff)
+                    </span>
+                  </label>
+                </div>
+              ) : (
+                Boolean(editingId) && (
+                  <div className="space-y-1.5 rounded-lg border bg-muted/30 p-3">
+                    <label className="flex items-center gap-2.5 text-sm font-medium text-muted-foreground">
+                      <input
+                        type="checkbox"
+                        checked={form.isAlsoStaff}
+                        disabled
+                        readOnly
+                        className="size-4 rounded border-input"
+                      />
+                      <span>
+                        Merangkap sebagai Staff:{" "}
+                        {form.isAlsoStaff ? "Ya (Multi-Role)" : "Tidak"}
+                      </span>
+                    </label>
+                    <p className="text-xs text-muted-foreground">
+                      Hanya ADMIN atau STAFF berizin khusus yang dapat
+                      menambah/melepas role STAFF pada guru.
+                    </p>
+                  </div>
+                )
+              )}
 
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div className="space-y-2 rounded-lg border p-3">
