@@ -14,10 +14,17 @@ export default async function StaffDocumentationsPage() {
       title: true,
       description: true,
       activityDate: true,
-      fileUrl: true,
-      fileName: true,
       uploadedBy: {
         select: { fullName: true },
+      },
+      images: {
+        orderBy: { createdAt: "asc" },
+        select: {
+          id: true,
+          fileUrl: true,
+          fileName: true,
+          publicId: true,
+        },
       },
     },
   });
@@ -27,9 +34,8 @@ export default async function StaffDocumentationsPage() {
     title: row.title,
     description: row.description,
     activityDate: row.activityDate.toISOString().slice(0, 10),
-    fileUrl: row.fileUrl,
-    fileName: row.fileName,
     uploadedByName: row.uploadedBy.fullName,
+    images: row.images,
   }));
 
   const todayDate = new Date().toISOString().slice(0, 10);

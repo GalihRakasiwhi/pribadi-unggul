@@ -237,10 +237,20 @@ model ActivityDocumentation {
   title        String
   description  String?
   activityDate DateTime
-  fileUrl      String // Via src/lib/storage.ts
-  fileName     String
-  fileKey      String? // Public ID / key di storage untuk deleteFile
   uploadedById String
   uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
   createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  images ActivityDocumentationImage[]
+}
+
+model ActivityDocumentationImage {
+  id              String                @id @default(cuid())
+  documentationId String
+  documentation   ActivityDocumentation @relation(fields: [documentationId], references: [id], onDelete: Cascade)
+  fileUrl         String // URL Cloudinary via src/lib/storage.ts
+  publicId        String? // Key/ID file di storage untuk keperluan hapus file
+  fileName        String
+  createdAt       DateTime              @default(now())
 }

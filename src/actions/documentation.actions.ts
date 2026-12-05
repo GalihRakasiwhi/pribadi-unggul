@@ -5,8 +5,10 @@ import { Prisma } from "@/generated/prisma/client";
 import { ForbiddenError, requireRole, UnauthorizedError } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteFile, uploadFile, type UploadResult } from "@/lib/storage";
-import { documentationSchema } from "@/lib/validations/documentation";
-import { validateStorageFile } from "@/lib/validations/storage";
+import {
+  documentationSchema,
+  validateDocumentationFiles,
+} from "@/lib/validations/documentation";
 
 export interface DocumentationActionResult {
   success: boolean;
@@ -20,7 +22,7 @@ function handleDocumentationError(error: unknown): DocumentationActionResult {
 
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2025") {
-      return { success: false, error: "Dokumentasi tidak ditemukan." };
+      return { success: false, error: "Dokumentasi atau foto tidak ditemukan." };
     }
   }
 
@@ -34,10 +36,25 @@ function handleDocumentationError(error: unknown): DocumentationActionResult {
   };
 }
 
+function extractFiles(formData: FormData): File[] {
+  return formData
+    .getAll("files")
+    .filter((entry): entry is File => entry instanceof File);
+}
+
+async function cleanupUploadedFiles(items: UploadResult[]): Promise<void> {
+  if (items.length === 0) {
+    return;
+  }
+  await Promise.allSettled(
+    items.map((item) => deleteFile(item.fileKey, item.resourceType))
+  );
+}
+
 export async function createDocumentationAction(
   formData: FormData
 ): Promise<DocumentationActionResult> {
-  let uploaded: UploadResult | null = null;
+  let uploadedItems: UploadResult[] = [];
 
   try {
     const user = await requireRole(["ADMIN", "STAFF"]);
@@ -56,66 +73,149 @@ export async function createDocumentationAction(
       };
     }
 
-    const fileEntry = formData.get("file");
-    if (!(fileEntry instanceof File)) {
-      return { success: false, error: "File foto dokumentasi wajib dipilih." };
+    const files = extractFiles(formData);
+    const filesValidation = validateDocumentationFiles(files);
+    if (!filesValidation.success) {
+      return { success: false, error: filesValidation.error };
     }
 
-    const fileValidation = validateStorageFile(fileEntry, "documentations");
-    if (!fileValidation.success) {
-      return { success: false, error: fileValidation.error };
-    }
+    uploadedItems = await Promise.all(
+      files.map((file) => uploadFile(file, "activities"))
+    );
 
-    uploaded = await uploadFile(fileEntry, "documentations");
-
-    await prisma.activityDocumentation.create({
-      data: {
-        title: parsed.data.title,
-        description: parsed.data.description,
-        activityDate: new Date(`${parsed.data.activityDate}T00:00:00.000Z`),
-        fileUrl: uploaded.url,
-        fileName: uploaded.fileName,
-        fileKey: uploaded.fileKey,
-        uploadedById: user.id,
-      },
+    await prisma.$transaction(async (tx) => {
+      await tx.activityDocumentation.create({
+        data: {
+          title: parsed.data.title,
+          description: parsed.data.description,
+          activityDate: new Date(`${parsed.data.activityDate}T00:00:00.000Z`),
+          uploadedById: user.id,
+          images: {
+            create: uploadedItems.map((item) => ({
+              fileUrl: item.url,
+              fileName: item.fileName,
+              publicId: item.fileKey,
+            })),
+          },
+        },
+      });
     });
 
     revalidatePath("/staff/documentations");
     return { success: true };
   } catch (error) {
-    // Bersihkan file di Cloudinary bila gagal menyimpan metadata ke database
-    if (uploaded) {
-      await deleteFile(uploaded.fileKey, uploaded.resourceType).catch(
-        (cleanupErr) => {
-          console.error("Gagal membersihkan file setelah error DB:", cleanupErr);
-        }
-      );
+    await cleanupUploadedFiles(uploadedItems);
+    return handleDocumentationError(error);
+  }
+}
+
+export async function addDocumentationImagesAction(
+  documentationId: string,
+  formData: FormData
+): Promise<DocumentationActionResult> {
+  let uploadedItems: UploadResult[] = [];
+
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+
+    const existing = await prisma.activityDocumentation.findUnique({
+      where: { id: documentationId },
+      select: { id: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Kegiatan dokumentasi tidak ditemukan." };
     }
+
+    const files = extractFiles(formData);
+    const filesValidation = validateDocumentationFiles(files);
+    if (!filesValidation.success) {
+      return { success: false, error: filesValidation.error };
+    }
+
+    uploadedItems = await Promise.all(
+      files.map((file) => uploadFile(file, "activities"))
+    );
+
+    await prisma.$transaction(async (tx) => {
+      await tx.activityDocumentationImage.createMany({
+        data: uploadedItems.map((item) => ({
+          documentationId,
+          fileUrl: item.url,
+          fileName: item.fileName,
+          publicId: item.fileKey,
+        })),
+      });
+    });
+
+    revalidatePath("/staff/documentations");
+    return { success: true };
+  } catch (error) {
+    await cleanupUploadedFiles(uploadedItems);
+    return handleDocumentationError(error);
+  }
+}
+
+export async function deleteDocumentationImageAction(
+  imageId: string
+): Promise<DocumentationActionResult> {
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+
+    const existing = await prisma.activityDocumentationImage.findUnique({
+      where: { id: imageId },
+      select: { id: true, publicId: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Foto dokumentasi tidak ditemukan." };
+    }
+
+    await prisma.activityDocumentationImage.delete({ where: { id: imageId } });
+
+    if (existing.publicId) {
+      await deleteFile(existing.publicId, "image").catch((storageErr) => {
+        console.error("Gagal menghapus foto di storage:", storageErr);
+      });
+    }
+
+    revalidatePath("/staff/documentations");
+    return { success: true };
+  } catch (error) {
     return handleDocumentationError(error);
   }
 }
 
 export async function deleteDocumentationAction(
-  id: string
+  documentationId: string
 ): Promise<DocumentationActionResult> {
   try {
     await requireRole(["ADMIN", "STAFF"]);
 
     const existing = await prisma.activityDocumentation.findUnique({
-      where: { id },
-      select: { id: true, fileKey: true },
+      where: { id: documentationId },
+      select: {
+        id: true,
+        images: { select: { publicId: true } },
+      },
     });
 
     if (!existing) {
       return { success: false, error: "Dokumentasi tidak ditemukan." };
     }
 
-    await prisma.activityDocumentation.delete({ where: { id } });
+    await prisma.activityDocumentation.delete({
+      where: { id: documentationId },
+    });
 
-    if (existing.fileKey) {
-      await deleteFile(existing.fileKey, "image").catch((storageErr) => {
-        console.error("Gagal menghapus file dokumentasi di storage:", storageErr);
-      });
+    const publicIds = existing.images
+      .map((img) => img.publicId)
+      .filter((key): key is string => Boolean(key));
+
+    if (publicIds.length > 0) {
+      await Promise.allSettled(
+        publicIds.map((publicId) => deleteFile(publicId, "image"))
+      );
     }
 
     revalidatePath("/staff/documentations");
