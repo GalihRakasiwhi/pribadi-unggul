@@ -33,6 +33,9 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/lib/validations/schedule.ts` — Skema Zod untuk penyusunan jadwal dinamis (`scheduleSchema`).
 - `src/lib/validations/documentation.ts` — Skema Zod metadata kegiatan (`documentationSchema`) dan validasi multi-file (`validateDocumentationFiles`).
 - `src/lib/validations/attendance.ts` — Skema Zod untuk absensi siswa (`saveAttendanceSchema`) dan laporan materi/status sesi (`updateSessionReportSchema`).
+- `src/lib/validations/profile.ts` — Skema Zod pembaruan profil mandiri `ADMIN`, `STAFF`, dan `TEACHER` (`staffTeacherSelfProfileSchema`).
+- `src/lib/validations/admin-user.ts` — Skema Zod manajemen akun staff/user oleh `ADMIN` (`createStaffUserSchema`, `updateUserRolesSchema`, `toggleStaffAssistPermissionSchema`).
+- `src/lib/self-profile.ts` — Helper server (`getSelfProfileData`) untuk memuat data profil mandiri `ADMIN`/`STAFF`/`TEACHER`.
 - `src/lib/payroll.ts` — Utilitas perhitungan upah guru murni (`calculateTeacherPayroll`, `formatRupiah`) berdasarkan pencocokan eksak jenjang (`SD`/`SMP`/`SMA`) dan tahun pelaksanaan (`effectiveYear`).
 - `src/lib/storage.ts` — Abstraksi upload & hapus file (`uploadFile`, `deleteFile`) terhubung ke Cloudinary di bawah root folder `STORAGE_ROOT_FOLDER = "pribadi-unggul"`.
 - `src/lib/role-routes.ts` — Mapping `Role` ke rute dashboard (`ADMIN`/`STAFF` → `/staff`, `TEACHER` → `/teacher`, `STUDENT` → `/student`) dan label tampilan role.
@@ -52,8 +55,10 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/actions/student.actions.ts` — Tambah/edit/toggle status aktif akun Siswa (email opsional) serta pencatatan riwayat sekolah (`addAcademicHistoryAction`).
 - `src/actions/schedule.actions.ts` — CRUD jadwal dinamis (`createScheduleAction`, `updateScheduleAction`, `deleteScheduleAction`) dengan cek bentrok guru dan sinkronisasi selektif `ScheduleStudent`.
 - `src/actions/documentation.actions.ts` — Upload multi-foto kegiatan (`createDocumentationAction`, `addDocumentationImagesAction`) serta hapus per foto / per kegiatan (`deleteDocumentationImageAction`, `deleteDocumentationAction`) via `src/lib/storage.ts`.
-- `src/actions/attendance.actions.ts` — Pencatatan absensi per siswa (`saveAttendanceAction`) dan pembaruan ringkasan materi, upload/hapus file materi, serta status sesi terlaksana (`updateSessionReportAction`) dengan proteksi `TEACHER` + anti-IDOR.
+- `src/actions/attendance.actions.ts` — Pencatatan absensi per siswa (`saveAttendanceAction`) dan pembaruan ringkasan materi, upload/hapus file materi, serta status sesi terlaksana (`updateSessionReportAction`) untuk `TEACHER` pemilik jadwal, `ADMIN`, serta `STAFF` yang memiliki izin `canAssistSessionInput`.
 - `src/actions/student-profile.actions.ts` — Pembaruan profil mandiri siswa (`updateStudentSelfProfileAction`, mengunci `identifier` & `monthlyTarget`) serta pengelolaan riwayat sekolah (`createStudentSelfAcademicHistoryAction`, `updateStudentSelfAcademicHistoryAction`, `setCurrentAcademicHistoryAction`).
+- `src/actions/profile.actions.ts` — Pembaruan profil mandiri & foto profil untuk `ADMIN`, `STAFF`, dan `TEACHER` (`updateStaffTeacherProfileAction`).
+- `src/actions/admin-user.actions.ts` — Manajemen akun khusus `ADMIN` (`createStaffUserAction`, `updateUserRolesAction`, `toggleStaffUserStatusAction`, `deleteStaffUserAction`, dan `toggleStaffAssistPermissionAction`).
 
 ---
 
@@ -68,12 +73,15 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
   - `src/app/(dashboard)/staff/session-times/page.tsx` — CRUD Slot Waktu Sesi.
   - `src/app/(dashboard)/staff/teachers/page.tsx` — Manajemen Akun/Profil Guru, Mapel/Jenjang, & Tarif per Tahun.
   - `src/app/(dashboard)/staff/students/page.tsx` — Manajemen Akun/Profil Siswa & Riwayat Sekolah.
-  - `src/app/(dashboard)/staff/schedules/page.tsx` — Penyusunan Jadwal Dinamis / Privat & Pantauan Kuota Bulanan Siswa.
+  - `src/app/(dashboard)/staff/schedules/page.tsx` — Penyusunan Jadwal Dinamis / Privat, Pantauan Kuota Bulanan Siswa, serta panel bantuan **Absensi & Materi** (khusus `ADMIN` dan `STAFF` dengan `canAssistSessionInput = true`).
   - `src/app/(dashboard)/staff/documentations/page.tsx` — Galeri & Upload Multi-Foto Dokumentasi Kegiatan.
   - `src/app/(dashboard)/staff/payroll/page.tsx` — Rekap Upah Seluruh Guru & Detail per Guru untuk Admin/Staff.
+  - `src/app/(dashboard)/staff/users/page.tsx` — Manajemen Akun Staff/User khusus `ADMIN` (tambah akun multi-role, ubah roles, izin bantu input jadwal, nonaktifkan, atau hapus bersih).
+  - `src/app/(dashboard)/staff/profile/page.tsx` — Pembaruan Profil Mandiri `ADMIN`/`STAFF` & Foto Profil.
 - `src/app/(dashboard)/teacher/layout.tsx` & `page.tsx` — Area khusus `TEACHER`, menampilkan ringkasan dan pintasan modul guru.
   - `src/app/(dashboard)/teacher/schedules/page.tsx` — Daftar Jadwal Mengajar Guru, Pencatatan Absensi, Ringkasan/Upload Materi, & Status Sesi.
   - `src/app/(dashboard)/teacher/payroll/page.tsx` — Rekap & Riwayat Upah Guru yang Sedang Login.
+  - `src/app/(dashboard)/teacher/profile/page.tsx` — Pembaruan Profil Mandiri `TEACHER` & Foto Profil.
 - `src/app/(dashboard)/student/layout.tsx` & `page.tsx` — Area khusus `STUDENT`, menampilkan ringkasan progres sesi bulanan, kehadiran, dan materi tersedia.
   - `src/app/(dashboard)/student/schedules/page.tsx` — Jadwal Belajar, Progres Kuota Bulanan, Riwayat Kehadiran, & Akses Materi.
   - `src/app/(dashboard)/student/academic-history/page.tsx` — Riwayat Sekolah & Kelas Siswa (`StudentAcademicHistory`).
@@ -91,7 +99,9 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/components/shared/dashboard-shell.tsx` — Shell layout mobile-first (topbar + drawer di mobile, sidebar permanen di desktop), highlight menu aktif, role switcher untuk akun multi-role, dan tombol keluar.
 - `src/components/shared/role-overview.tsx` — Komponen tampilan ringkasan awal (statistik dengan rincian & link + grid kartu modul) yang dipakai bersama oleh `/staff`, `/teacher`, dan `/student`.
 - `src/components/shared/payroll-filter-bar.tsx` & `teacher-payroll-view.tsx` — Komponen filter (tahun/bulan/guru) dan tampilan rincian rekap upah yang dipakai bersama oleh `/teacher/payroll` dan `/staff/payroll`.
-- `src/components/staff/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul staff: `schools-manager.tsx`, `academics-manager.tsx`, `session-times-manager.tsx`, `teachers-manager.tsx`, `students-manager.tsx`, `schedules-manager.tsx`, dan `documentations-manager.tsx`.
+- `src/components/shared/staff-teacher-profile-form.tsx` — Form profil mandiri & unggah avatar yang dipakai bersama oleh `/staff/profile` dan `/teacher/profile`.
+- `src/components/shared/schedule-session-editor.tsx` — Editor reusable absensi siswa, ringkasan materi, lampiran materi, dan status `isCompleted` yang dipakai bersama oleh guru (`/teacher/schedules`) dan `ADMIN`/`STAFF` berizin (`/staff/schedules`).
+- `src/components/staff/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul staff: `schools-manager.tsx`, `academics-manager.tsx`, `session-times-manager.tsx`, `teachers-manager.tsx`, `students-manager.tsx`, `schedules-manager.tsx`, `documentations-manager.tsx`, dan `admin-users-manager.tsx`.
 - `src/components/teacher/teacher-schedules-manager.tsx` — Komponen interaktif jadwal guru untuk mencatat absensi per siswa, ringkasan materi, lampiran materi, dan status `isCompleted`.
 - `src/components/student/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul siswa: `student-profile-form.tsx`, `student-academic-history-manager.tsx`, dan `student-schedules-view.tsx`.
 
@@ -221,3 +231,36 @@ Untuk menjaga agar histori asal sekolah siswa tidak pernah tertimpa (berguna bag
    - Total pertemuan pada bulan terpilih (`entries.length`) dibandingkan dengan `studentProfile.monthlyTarget` (bawaan `16` sesi/bulan, bersifat fleksibel kurang atau lebih) untuk menampilkan progress bar dan status kuota.
    - Di overview `/student`, tiga query `prisma.scheduleStudent.count` dijalankan paralel (`Promise.all`) menggunakan filter relasi `schedule.sessionDate` bulan berjalan—masing-masing untuk total sesi bulan ini, jumlah berstatus `HADIR`, dan jumlah sesi yang sudah memiliki `schedule.materialUrl: { not: null }`.
    - Di client (`student-schedules-view.tsx`), siswa dapat menyaring lebih lanjut daftar pertemuan secara lokal (`useState`) berdasarkan kata kunci mapel/guru/materi, status `HADIR`/`IZIN`/`SAKIT`/`ALPA`, serta opsi hanya sesi yang memiliki file materi.
+
+---
+
+## 11. Pengecekan Izin di Server (`requireRole` / Izin Bantuan Jadwal) & Penanganan Relasi Saat Menghapus STAFF
+
+### A. Pengecekan Izin di Server (`requireRole` & Izin Bantuan Jadwal)
+1. **Lapis Dasar RBAC (`requireRole` & `requireRouteRole`):**
+   - `requireRouteRole(allowedRoles)` di `src/lib/route-guard.ts` dipakai pada Server Component (`layout.tsx` / `page.tsx`) untuk memastikan sesi valid dan role user termasuk dalam daftar yang diizinkan (misalnya `/staff/users/page.tsx` khusus `["ADMIN"]`, sedangkan `/staff/schedules/page.tsx` untuk `["ADMIN", "STAFF"]`).
+   - `requireRole(allowedRoles)` di `src/lib/auth.ts` wajib dipanggil di baris paling awal setiap Server Action. Fungsi ini membaca sesi terbaru langsung dari database (`getCurrentUser()`), memastikan akun masih `isActive: true`, lalu melempar `UnauthorizedError` (belum login) atau `ForbiddenError` (role tidak sesuai) sebelum menyentuh query mutasi.
+2. **Izin Khusus Bantuan Input Jadwal (`StaffProfile.canAssistSessionInput`):**
+   - Tidak semua `STAFF` otomatis boleh mengubah absensi/materi jadwal guru. Izin ini dikendalikan secara eksplisit melalui kolom boolean `canAssistSessionInput` (default `false`) pada tabel `StaffProfile`.
+   - Hanya `ADMIN` yang dapat mengaktifkan atau mencabut izin tersebut melalui `toggleStaffAssistPermissionAction` di `src/actions/admin-user.actions.ts` (terproteksi `requireRole(["ADMIN"])` + `prisma.staffProfile.upsert`).
+3. **Verifikasi Eksplisit di Server (`canManageScheduleSession`):**
+   - Di `src/actions/attendance.actions.ts`, baik `saveAttendanceAction` maupun `updateSessionReportAction` memanggil `await requireRole(["ADMIN", "STAFF", "TEACHER"])`, lalu mengecek izin granular via `canManageScheduleSession(user, schedule.teacherId)`:
+     - **`ADMIN`:** langsung diizinkan mengelola seluruh jadwal.
+     - **`STAFF`:** diperiksa ke database (`prisma.staffProfile.findUnique`) — hanya diizinkan jika `staffProfile.canAssistSessionInput === true`; jika `false`, server menolak permintaan meskipun request dikirim langsung ke endpoint action.
+     - **`TEACHER`:** hanya diizinkan jika `teacherProfile.id === schedule.teacherId` (anti-IDOR antar guru).
+   - Di halaman `/staff/schedules/page.tsx`, status `canAssistSessionInput` juga dihitung di server dan dikirim sebagai prop ke `SchedulesManager` untuk menampilkan/menyembunyikan tombol **Absensi & Materi** (`ScheduleSessionEditor`) secara sinkron dengan aturan server.
+
+### B. Penanganan Relasi & Proteksi Saat Menghapus / Mengubah Akun STAFF (`src/actions/admin-user.actions.ts`)
+Seluruh operasi manajemen akun staff (`createStaffUserAction`, `updateUserRolesAction`, `toggleStaffUserStatusAction`, `deleteStaffUserAction`) dikunci dengan `requireRole(["ADMIN"])` dan dilengkapi beberapa lapis pengaman:
+1. **Proteksi Aksi ke Diri Sendiri & Admin Aktif Terakhir:**
+   - `ADMIN` dilarang menonaktifkan (`toggleStaffUserStatusAction`) atau menghapus (`deleteStaffUserAction`) akunnya sendiri (`userId === admin.id`).
+   - Sebelum mencabut role `ADMIN` (`updateUserRolesAction`), menonaktifkan akun `ADMIN`, atau menghapus akun `ADMIN`, server selalu menjalankan `countOtherActiveAdmins(excludeUserId)` (`roles: { has: "ADMIN" }`, `isActive: true`, `id: { not: excludeUserId }`). Jika hasilnya `0`, aksi ditolak agar sistem tidak pernah kehilangan akses admin terakhir.
+2. **Pemeriksaan Keterkaitan Relasi Sebelum Hapus Permanen (`deleteStaffUserAction`):**
+   - Beberapa relasi historis di `prisma/schema.prisma` menggunakan `onDelete: Restrict` (seperti `ActivityDocumentation.uploadedById` dan `Schedule.teacherId`) agar jejak operasional tidak rusak atau terhapus berantai.
+   - Sebelum memanggil `prisma.user.delete`, server menghitung seluruh referensi historis target dalam satu query `_count`:
+     - `uploadedDocumentations` (`ActivityDocumentation` yang pernah diunggah user),
+     - `teacherProfile.schedules` (jadwal mengajar jika user pernah merangkap `TEACHER`),
+     - `studentProfile.scheduleItems` & `studentProfile.academicHistories` (jika user pernah terikat data siswa).
+3. **Dua Jalur Penanganan (Aman vs Hapus Bersih):**
+   - **Sudah punya riwayat data (`totalHistoricalRefs > 0`):** Hapus permanen **ditolak** dengan pesan informatif yang mengarahkan `ADMIN` memakai opsi aman **Nonaktifkan Akun** (`toggleStaffUserStatusAction` → `isActive = false`). Akun tidak bisa login lagi, namun seluruh arsip dokumentasi, jadwal, dan histori tetap utuh.
+   - **Belum terikat data historis (`totalHistoricalRefs === 0`):** Akun dihapus bersih via `prisma.user.delete({ where: { id: userId } })` (profil relasi seperti `StaffProfile`/`TeacherProfile` ikut terhapus melalui `onDelete: Cascade`), dilanjutkan pembersihan foto profil di Cloudinary lewat `deleteFile(target.imagePublicId, "image")` bila ada.
