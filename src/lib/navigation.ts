@@ -76,7 +76,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     href: "/staff/payroll",
     icon: "wallet",
     description: "Rekapitulasi honor mengajar berdasarkan jenjang & tahun.",
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Dokumentasi",
@@ -114,7 +114,7 @@ const TEACHER_NAV_ITEMS: NavItem[] = [
     href: "/teacher/payroll",
     icon: "wallet",
     description: "Pantau estimasi dan riwayat upah sesi terlaksana.",
-    enabled: false,
+    enabled: true,
   },
 ];
 
