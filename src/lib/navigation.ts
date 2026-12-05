@@ -158,9 +158,18 @@ const STUDENT_NAV_ITEMS: NavItem[] = [
   },
 ];
 
+const ADMIN_ONLY_STAFF_NAV_ITEM: NavItem = {
+  label: "Kelola Staff & Role",
+  href: "/staff/users",
+  icon: "users",
+  description: "Tambah akun staff, ubah role, nonaktifkan, atau hapus akun.",
+  enabled: true,
+};
+
 export function getNavItemsByRole(role: Role): NavItem[] {
   switch (role) {
     case "ADMIN":
+      return [...STAFF_NAV_ITEMS, ADMIN_ONLY_STAFF_NAV_ITEM];
     case "STAFF":
       return STAFF_NAV_ITEMS;
     case "TEACHER":
