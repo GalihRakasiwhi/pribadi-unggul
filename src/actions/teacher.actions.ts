@@ -1,0 +1,311 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { Prisma, Role } from "@/generated/prisma/client";
+import {
+  ForbiddenError,
+  hashPassword,
+  requireRole,
+  UnauthorizedError,
+} from "@/lib/auth";
+import { prisma } from "@/lib/prisma";
+import {
+  createTeacherSchema,
+  teacherRateSchema,
+  updateTeacherSchema,
+  type CreateTeacherInput,
+  type TeacherRateInput,
+  type UpdateTeacherInput,
+} from "@/lib/validations/teacher";
+
+export interface TeacherActionResult {
+  success: boolean;
+  error?: string;
+}
+
+function handleTeacherError(
+  error: unknown,
+  contextLabel: string
+): TeacherActionResult {
+  if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+    return { success: false, error: error.message };
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2002") {
+      return {
+        success: false,
+        error: "Identifier, email, atau username sudah digunakan akun lain.",
+      };
+    }
+    if (error.code === "P2025") {
+      return {
+        success: false,
+        error: `${contextLabel} tidak ditemukan.`,
+      };
+    }
+  }
+
+  console.error(`Gagal memproses ${contextLabel}:`, error);
+  return {
+    success: false,
+    error: `Terjadi kesalahan saat memproses ${contextLabel}.`,
+  };
+}
+
+function revalidateTeacherPaths() {
+  revalidatePath("/staff/teachers");
+  revalidatePath("/staff");
+}
+
+export async function createTeacherAction(
+  input: CreateTeacherInput
+): Promise<TeacherActionResult> {
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+    const parsed = createTeacherSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "Input data guru tidak valid.",
+      };
+    }
+
+    const data = parsed.data;
+    const passwordHash = await hashPassword(data.password);
+    const roles: Role[] = data.isAlsoStaff
+      ? [Role.TEACHER, Role.STAFF]
+      : [Role.TEACHER];
+
+    await prisma.$transaction(async (tx) => {
+      const user = await tx.user.create({
+        data: {
+          identifier: data.identifier,
+          email: data.email,
+          username: data.username,
+          passwordHash,
+          fullName: data.fullName,
+          phone: data.phone,
+          address: data.address,
+          roles,
+          isActive: true,
+        },
+      });
+
+      const teacher = await tx.teacherProfile.create({
+        data: {
+          userId: user.id,
+          bio: data.bio,
+        },
+      });
+
+      if (data.isAlsoStaff) {
+        await tx.staffProfile.create({
+          data: { userId: user.id },
+        });
+      }
+
+      if (data.subjectIds.length > 0) {
+        await tx.teacherSubject.createMany({
+          data: data.subjectIds.map((subjectId) => ({
+            teacherId: teacher.id,
+            subjectId,
+          })),
+        });
+      }
+
+      if (data.gradeLevelIds.length > 0) {
+        await tx.teacherGradeLevel.createMany({
+          data: data.gradeLevelIds.map((gradeLevelId) => ({
+            teacherId: teacher.id,
+            gradeLevelId,
+          })),
+        });
+      }
+    });
+
+    revalidateTeacherPaths();
+    return { success: true };
+  } catch (error) {
+    return handleTeacherError(error, "Data Guru");
+  }
+}
+
+export async function updateTeacherAction(
+  teacherId: string,
+  input: UpdateTeacherInput
+): Promise<TeacherActionResult> {
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+    const parsed = updateTeacherSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "Input data guru tidak valid.",
+      };
+    }
+
+    const existing = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      include: {
+        user: {
+          include: { staffProfile: true },
+        },
+      },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Data guru tidak ditemukan." };
+    }
+
+    const data = parsed.data;
+    const nextPasswordHash = data.password
+      ? await hashPassword(data.password)
+      : undefined;
+
+    // Pertahankan role ADMIN bila akun sudah memilikinya
+    const nextRoles: Role[] = [Role.TEACHER];
+    if (data.isAlsoStaff) {
+      nextRoles.push(Role.STAFF);
+    }
+    if (existing.user.roles.includes(Role.ADMIN)) {
+      nextRoles.push(Role.ADMIN);
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: existing.userId },
+        data: {
+          identifier: data.identifier,
+          email: data.email,
+          username: data.username,
+          fullName: data.fullName,
+          phone: data.phone,
+          address: data.address,
+          roles: nextRoles,
+          ...(nextPasswordHash ? { passwordHash: nextPasswordHash } : {}),
+        },
+      });
+
+      await tx.teacherProfile.update({
+        where: { id: teacherId },
+        data: { bio: data.bio },
+      });
+
+      if (data.isAlsoStaff && !existing.user.staffProfile) {
+        await tx.staffProfile.create({
+          data: { userId: existing.userId },
+        });
+      }
+
+      await tx.teacherSubject.deleteMany({ where: { teacherId } });
+      if (data.subjectIds.length > 0) {
+        await tx.teacherSubject.createMany({
+          data: data.subjectIds.map((subjectId) => ({
+            teacherId,
+            subjectId,
+          })),
+        });
+      }
+
+      await tx.teacherGradeLevel.deleteMany({ where: { teacherId } });
+      if (data.gradeLevelIds.length > 0) {
+        await tx.teacherGradeLevel.createMany({
+          data: data.gradeLevelIds.map((gradeLevelId) => ({
+            teacherId,
+            gradeLevelId,
+          })),
+        });
+      }
+    });
+
+    revalidateTeacherPaths();
+    return { success: true };
+  } catch (error) {
+    return handleTeacherError(error, "Data Guru");
+  }
+}
+
+export async function toggleTeacherStatusAction(
+  teacherId: string
+): Promise<TeacherActionResult> {
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+
+    const existing = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: {
+        userId: true,
+        user: { select: { isActive: true } },
+      },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Data guru tidak ditemukan." };
+    }
+
+    await prisma.user.update({
+      where: { id: existing.userId },
+      data: { isActive: !existing.user.isActive },
+    });
+
+    revalidateTeacherPaths();
+    return { success: true };
+  } catch (error) {
+    return handleTeacherError(error, "Status Akun Guru");
+  }
+}
+
+export async function upsertTeacherRateAction(
+  input: TeacherRateInput
+): Promise<TeacherActionResult> {
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+    const parsed = teacherRateSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "Input tarif guru tidak valid.",
+      };
+    }
+
+    const { teacherId, educationLevel, effectiveYear, ratePerSession } =
+      parsed.data;
+
+    // Setiap kombinasi (guru, jenjang, tahun) disimpan terpisah agar riwayat tahun lama tetap utuh
+    await prisma.teacherRate.upsert({
+      where: {
+        teacherId_educationLevel_effectiveYear: {
+          teacherId,
+          educationLevel,
+          effectiveYear,
+        },
+      },
+      update: { ratePerSession },
+      create: {
+        teacherId,
+        educationLevel,
+        effectiveYear,
+        ratePerSession,
+      },
+    });
+
+    revalidateTeacherPaths();
+    return { success: true };
+  } catch (error) {
+    return handleTeacherError(error, "Tarif Guru");
+  }
+}
+
+export async function deleteTeacherRateAction(
+  rateId: string
+): Promise<TeacherActionResult> {
+  try {
+    await requireRole(["ADMIN", "STAFF"]);
+    await prisma.teacherRate.delete({ where: { id: rateId } });
+    revalidateTeacherPaths();
+    return { success: true };
+  } catch (error) {
+    return handleTeacherError(error, "Tarif Guru");
+  }
+}

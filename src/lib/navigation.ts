@@ -41,7 +41,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     href: "/staff/teachers",
     icon: "graduation-cap",
     description: "Kelola data pengajar, mapel, jenjang, dan tarif.",
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Sekolah",

@@ -1,0 +1,884 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import {
+  Pencil,
+  Plus,
+  Power,
+  Trash2,
+  Wallet,
+  X,
+} from "lucide-react";
+import {
+  createTeacherAction,
+  deleteTeacherRateAction,
+  toggleTeacherStatusAction,
+  updateTeacherAction,
+  upsertTeacherRateAction,
+} from "@/actions/teacher.actions";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { EducationLevel, Role } from "@/generated/prisma/enums";
+import { ROLE_LABELS } from "@/lib/role-routes";
+import {
+  createTeacherSchema,
+  teacherRateSchema,
+  updateTeacherSchema,
+} from "@/lib/validations/teacher";
+
+export interface TeacherRateItem {
+  id: string;
+  educationLevel: EducationLevel;
+  effectiveYear: number;
+  ratePerSession: number;
+}
+
+export interface TeacherItem {
+  id: string;
+  bio: string | null;
+  user: {
+    id: string;
+    identifier: string;
+    email: string | null;
+    username: string | null;
+    fullName: string;
+    phone: string | null;
+    address: string | null;
+    roles: Role[];
+    isActive: boolean;
+  };
+  subjects: { id: string; name: string }[];
+  grades: { id: string; name: string; level: EducationLevel }[];
+  rates: TeacherRateItem[];
+}
+
+export interface MasterSubjectOption {
+  id: string;
+  name: string;
+}
+
+export interface MasterGradeOption {
+  id: string;
+  name: string;
+  level: EducationLevel;
+}
+
+interface TeacherFormState {
+  identifier: string;
+  fullName: string;
+  password: string;
+  email: string;
+  username: string;
+  phone: string;
+  address: string;
+  bio: string;
+  isAlsoStaff: boolean;
+  subjectIds: string[];
+  gradeLevelIds: string[];
+}
+
+const EMPTY_FORM: TeacherFormState = {
+  identifier: "",
+  fullName: "",
+  password: "",
+  email: "",
+  username: "",
+  phone: "",
+  address: "",
+  bio: "",
+  isAlsoStaff: false,
+  subjectIds: [],
+  gradeLevelIds: [],
+};
+
+function formatRupiah(amount: number): string {
+  return new Intl.NumberFormat("id-ID", {
+    style: "currency",
+    currency: "IDR",
+    maximumFractionDigits: 0,
+  }).format(amount);
+}
+
+interface TeachersManagerProps {
+  teachers: TeacherItem[];
+  subjects: MasterSubjectOption[];
+  gradeLevels: MasterGradeOption[];
+}
+
+export function TeachersManager({
+  teachers,
+  subjects,
+  gradeLevels,
+}: TeachersManagerProps) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | "ACTIVE" | "INACTIVE">("ALL");
+
+  // State Form Akun & Profil Guru
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<TeacherFormState>(EMPTY_FORM);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  // State Panel Tarif Guru
+  const [rateTeacherId, setRateTeacherId] = useState<string | null>(null);
+  const [rateLevel, setRateLevel] = useState<EducationLevel>("SD");
+  const [rateYear, setRateYear] = useState<string>(
+    String(new Date().getFullYear())
+  );
+  const [rateAmount, setRateAmount] = useState<string>("");
+  const [rateError, setRateError] = useState<string | null>(null);
+  const [isRateBusy, setIsRateBusy] = useState(false);
+
+  const selectedRateTeacher =
+    teachers.find((t) => t.id === rateTeacherId) ?? null;
+
+  const filteredTeachers = teachers.filter((teacher) => {
+    const q = search.trim().toLowerCase();
+    const matchesSearch =
+      q.length === 0 ||
+      teacher.user.fullName.toLowerCase().includes(q) ||
+      teacher.user.identifier.toLowerCase().includes(q);
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" && teacher.user.isActive) ||
+      (statusFilter === "INACTIVE" && !teacher.user.isActive);
+    return matchesSearch && matchesStatus;
+  });
+
+  function openCreateForm() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setFormError(null);
+    setIsFormOpen(true);
+  }
+
+  function openEditForm(teacher: TeacherItem) {
+    setEditingId(teacher.id);
+    setForm({
+      identifier: teacher.user.identifier,
+      fullName: teacher.user.fullName,
+      password: "",
+      email: teacher.user.email ?? "",
+      username: teacher.user.username ?? "",
+      phone: teacher.user.phone ?? "",
+      address: teacher.user.address ?? "",
+      bio: teacher.bio ?? "",
+      isAlsoStaff: teacher.user.roles.includes("STAFF"),
+      subjectIds: teacher.subjects.map((s) => s.id),
+      gradeLevelIds: teacher.grades.map((g) => g.id),
+    });
+    setFormError(null);
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setFormError(null);
+  }
+
+  function toggleSelection(list: string[], id: string): string[] {
+    return list.includes(id)
+      ? list.filter((item) => item !== id)
+      : [...list, id];
+  }
+
+  async function handleSubmitTeacher(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setFormError(null);
+
+    const parsed = editingId
+      ? updateTeacherSchema.safeParse(form)
+      : createTeacherSchema.safeParse(form);
+
+    if (!parsed.success) {
+      setFormError(parsed.error.issues[0]?.message ?? "Input tidak valid.");
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = editingId
+        ? await updateTeacherAction(editingId, form)
+        : await createTeacherAction(form);
+
+      if (!result.success) {
+        setFormError(result.error ?? "Gagal menyimpan data guru.");
+        return;
+      }
+
+      closeForm();
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleToggleStatus(teacherId: string) {
+    setFormError(null);
+    setIsBusy(true);
+    try {
+      const result = await toggleTeacherStatusAction(teacherId);
+      if (!result.success) {
+        setFormError(result.error ?? "Gagal mengubah status akun guru.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleSubmitRate(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!selectedRateTeacher) {
+      return;
+    }
+    setRateError(null);
+
+    const parsed = teacherRateSchema.safeParse({
+      teacherId: selectedRateTeacher.id,
+      educationLevel: rateLevel,
+      effectiveYear: rateYear,
+      ratePerSession: rateAmount,
+    });
+
+    if (!parsed.success) {
+      setRateError(parsed.error.issues[0]?.message ?? "Input tarif tidak valid.");
+      return;
+    }
+
+    setIsRateBusy(true);
+    try {
+      const result = await upsertTeacherRateAction({
+        teacherId: selectedRateTeacher.id,
+        educationLevel: rateLevel,
+        effectiveYear: rateYear,
+        ratePerSession: rateAmount,
+      });
+
+      if (!result.success) {
+        setRateError(result.error ?? "Gagal menyimpan tarif guru.");
+        return;
+      }
+
+      setRateAmount("");
+      router.refresh();
+    } finally {
+      setIsRateBusy(false);
+    }
+  }
+
+  async function handleDeleteRate(rateId: string) {
+    setRateError(null);
+    setIsRateBusy(true);
+    try {
+      const result = await deleteTeacherRateAction(rateId);
+      if (!result.success) {
+        setRateError(result.error ?? "Gagal menghapus tarif guru.");
+        return;
+      }
+      router.refresh();
+    } finally {
+      setIsRateBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Manajemen Guru &amp; Tarif
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola akun guru, penugasan mapel/jenjang, dan tarif per sesi
+            berdasarkan jenjang serta tahun berlaku.
+          </p>
+        </div>
+
+        <Button type="button" onClick={openCreateForm}>
+          <Plus className="size-4" />
+          Tambah Guru
+        </Button>
+      </div>
+
+      {formError && !isFormOpen && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {formError}
+        </div>
+      )}
+
+      {isFormOpen && (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle>
+                {editingId ? "Edit Akun & Profil Guru" : "Tambah Guru Baru"}
+              </CardTitle>
+              <CardDescription>
+                Akun guru mendukung login via identifier, username, atau email
+                (opsional).
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={closeForm}
+              aria-label="Tutup form guru"
+            >
+              <X className="size-4" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <form
+              onSubmit={handleSubmitTeacher}
+              className="space-y-5"
+              noValidate
+            >
+              {formError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {formError}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-identifier">
+                    Identifier / Kode Guru *
+                  </Label>
+                  <Input
+                    id="teacher-identifier"
+                    value={form.identifier}
+                    onChange={(e) =>
+                      setForm({ ...form, identifier: e.target.value })
+                    }
+                    placeholder="Contoh: GURU-001"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-fullname">Nama Lengkap *</Label>
+                  <Input
+                    id="teacher-fullname"
+                    value={form.fullName}
+                    onChange={(e) =>
+                      setForm({ ...form, fullName: e.target.value })
+                    }
+                    placeholder="Nama lengkap guru"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-password">
+                    {editingId
+                      ? "Password Baru (opsional)"
+                      : "Password Awal *"}
+                  </Label>
+                  <Input
+                    id="teacher-password"
+                    type="password"
+                    value={form.password}
+                    onChange={(e) =>
+                      setForm({ ...form, password: e.target.value })
+                    }
+                    placeholder={
+                      editingId
+                        ? "Kosongkan jika tidak diubah"
+                        : "Minimal 6 karakter"
+                    }
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-email">Email (Opsional)</Label>
+                  <Input
+                    id="teacher-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
+                    placeholder="guru@pribadiunggul.id"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-username">Username (Opsional)</Label>
+                  <Input
+                    id="teacher-username"
+                    value={form.username}
+                    onChange={(e) =>
+                      setForm({ ...form, username: e.target.value })
+                    }
+                    placeholder="Username login"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-phone">Nomor Telepon</Label>
+                  <Input
+                    id="teacher-phone"
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm({ ...form, phone: e.target.value })
+                    }
+                    placeholder="08xxxxxxxxxx"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="teacher-address">Alamat</Label>
+                  <Input
+                    id="teacher-address"
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm({ ...form, address: e.target.value })
+                    }
+                    placeholder="Alamat lengkap"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="teacher-bio">Bio Singkat</Label>
+                  <Input
+                    id="teacher-bio"
+                    value={form.bio}
+                    onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                    placeholder="Latar belakang / catatan"
+                    disabled={isBusy}
+                  />
+                </div>
+              </div>
+
+              <div className="rounded-lg border p-3">
+                <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={form.isAlsoStaff}
+                    onChange={(e) =>
+                      setForm({ ...form, isAlsoStaff: e.target.checked })
+                    }
+                    disabled={isBusy}
+                    className="size-4 rounded border-input"
+                  />
+                  <span>
+                    Merangkap sebagai Staff (Multi-Role: Guru &amp; Staff)
+                  </span>
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                <div className="space-y-2 rounded-lg border p-3">
+                  <p className="text-sm font-medium">
+                    Mata Pelajaran yang Diampu
+                  </p>
+                  {subjects.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Belum ada master mata pelajaran.
+                    </p>
+                  ) : (
+                    <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                      {subjects.map((subject) => (
+                        <label
+                          key={subject.id}
+                          className="flex cursor-pointer items-center gap-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.subjectIds.includes(subject.id)}
+                            onChange={() =>
+                              setForm({
+                                ...form,
+                                subjectIds: toggleSelection(
+                                  form.subjectIds,
+                                  subject.id
+                                ),
+                              })
+                            }
+                            disabled={isBusy}
+                            className="size-4 rounded border-input"
+                          />
+                          <span>{subject.name}</span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="space-y-2 rounded-lg border p-3">
+                  <p className="text-sm font-medium">
+                    Tingkatan Kelas yang Diampu
+                  </p>
+                  {gradeLevels.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      Belum ada master tingkatan kelas.
+                    </p>
+                  ) : (
+                    <div className="grid max-h-44 grid-cols-1 gap-1.5 overflow-y-auto sm:grid-cols-2">
+                      {gradeLevels.map((grade) => (
+                        <label
+                          key={grade.id}
+                          className="flex cursor-pointer items-center gap-2 text-sm"
+                        >
+                          <input
+                            type="checkbox"
+                            checked={form.gradeLevelIds.includes(grade.id)}
+                            onChange={() =>
+                              setForm({
+                                ...form,
+                                gradeLevelIds: toggleSelection(
+                                  form.gradeLevelIds,
+                                  grade.id
+                                ),
+                              })
+                            }
+                            disabled={isBusy}
+                            className="size-4 rounded border-input"
+                          />
+                          <span>
+                            {grade.name}{" "}
+                            <span className="text-xs text-muted-foreground">
+                              ({grade.level})
+                            </span>
+                          </span>
+                        </label>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeForm}
+                  disabled={isBusy}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isBusy}>
+                  {isBusy
+                    ? "Menyimpan..."
+                    : editingId
+                      ? "Simpan Perubahan"
+                      : "Simpan Guru"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {selectedRateTeacher && (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle>
+                Tarif per Sesi &mdash; {selectedRateTeacher.user.fullName}
+              </CardTitle>
+              <CardDescription>
+                Atur tarif per jenjang (SD, SMP, SMA) dan tahun berlaku. Tarif
+                tahun baru tidak mengubah riwayat tahun sebelumnya.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => {
+                setRateTeacherId(null);
+                setRateError(null);
+              }}
+              aria-label="Tutup panel tarif"
+            >
+              <X className="size-4" />
+            </Button>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <form
+              onSubmit={handleSubmitRate}
+              className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
+              noValidate
+            >
+              <div className="space-y-1.5">
+                <Label htmlFor="rate-level">Jenjang *</Label>
+                <select
+                  id="rate-level"
+                  value={rateLevel}
+                  onChange={(e) =>
+                    setRateLevel(e.target.value as EducationLevel)
+                  }
+                  disabled={isRateBusy}
+                  className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                >
+                  <option value="SD">SD</option>
+                  <option value="SMP">SMP</option>
+                  <option value="SMA">SMA</option>
+                </select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="rate-year">Tahun Berlaku *</Label>
+                <Input
+                  id="rate-year"
+                  type="number"
+                  min={2020}
+                  max={2100}
+                  value={rateYear}
+                  onChange={(e) => setRateYear(e.target.value)}
+                  disabled={isRateBusy}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="rate-amount">Tarif / Sesi (Rp) *</Label>
+                <Input
+                  id="rate-amount"
+                  type="number"
+                  min={1}
+                  placeholder="Contoh: 75000"
+                  value={rateAmount}
+                  onChange={(e) => setRateAmount(e.target.value)}
+                  disabled={isRateBusy}
+                />
+              </div>
+
+              <Button type="submit" disabled={isRateBusy}>
+                <Plus className="size-4" />
+                Simpan Tarif
+              </Button>
+            </form>
+
+            {rateError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              >
+                {rateError}
+              </div>
+            )}
+
+            {selectedRateTeacher.rates.length === 0 ? (
+              <p className="py-4 text-center text-sm text-muted-foreground">
+                Belum ada tarif yang diatur untuk guru ini.
+              </p>
+            ) : (
+              <div className="divide-y rounded-lg border">
+                {selectedRateTeacher.rates.map((rate) => (
+                  <div
+                    key={rate.id}
+                    className="flex items-center justify-between gap-3 px-3 py-2.5"
+                  >
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                        {rate.effectiveYear}
+                      </span>
+                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                        {rate.educationLevel}
+                      </span>
+                      <span className="font-semibold">
+                        {formatRupiah(rate.ratePerSession)}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        / sesi
+                      </span>
+                    </div>
+
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      size="xs"
+                      onClick={() => handleDeleteRate(rate.id)}
+                      disabled={isRateBusy}
+                    >
+                      <Trash2 className="size-3" />
+                      Hapus
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Daftar Guru ({filteredTeachers.length})</CardTitle>
+              <CardDescription>
+                Cari berdasarkan nama atau identifier, lalu kelola profil atau
+                tarif.
+              </CardDescription>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama atau ID guru..."
+                className="w-full sm:w-56"
+              />
+              <select
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as "ALL" | "ACTIVE" | "INACTIVE"
+                  )
+                }
+                aria-label="Filter status akun"
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="ACTIVE">Aktif</option>
+                <option value="INACTIVE">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {filteredTeachers.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Belum ada data guru yang sesuai.
+            </p>
+          ) : (
+            <div className="divide-y">
+              {filteredTeachers.map((teacher) => (
+                <div
+                  key={teacher.id}
+                  className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
+                >
+                  <div className="space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">{teacher.user.fullName}</p>
+                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                        {teacher.user.identifier}
+                      </span>
+                      <span
+                        className={`rounded px-2 py-0.5 text-xs font-medium ${
+                          teacher.user.isActive
+                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                            : "bg-destructive/15 text-destructive"
+                        }`}
+                      >
+                        {teacher.user.isActive ? "Aktif" : "Nonaktif"}
+                      </span>
+                      {teacher.user.roles.map((role) => (
+                        <span
+                          key={role}
+                          className="rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                        >
+                          {ROLE_LABELS[role]}
+                        </span>
+                      ))}
+                    </div>
+
+                    <p className="text-xs text-muted-foreground">
+                      {[
+                        teacher.user.email,
+                        teacher.user.username
+                          ? `@${teacher.user.username}`
+                          : null,
+                        teacher.user.phone,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ") || "Tanpa email/username"}
+                    </p>
+
+                    <p className="text-xs text-muted-foreground">
+                      Mapel:{" "}
+                      <span className="text-foreground">
+                        {teacher.subjects.length > 0
+                          ? teacher.subjects.map((s) => s.name).join(", ")
+                          : "-"}
+                      </span>{" "}
+                      &middot; Jenjang:{" "}
+                      <span className="text-foreground">
+                        {teacher.grades.length > 0
+                          ? teacher.grades.map((g) => g.name).join(", ")
+                          : "-"}
+                      </span>{" "}
+                      &middot; Tarif:{" "}
+                      <span className="text-foreground">
+                        {teacher.rates.length} entri
+                      </span>
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setRateTeacherId(teacher.id);
+                        setRateError(null);
+                      }}
+                      disabled={isBusy}
+                    >
+                      <Wallet className="size-3.5" />
+                      Tarif
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditForm(teacher)}
+                      disabled={isBusy}
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </Button>
+
+                    <Button
+                      type="button"
+                      variant={
+                        teacher.user.isActive ? "destructive" : "secondary"
+                      }
+                      size="sm"
+                      onClick={() => handleToggleStatus(teacher.id)}
+                      disabled={isBusy}
+                    >
+                      <Power className="size-3.5" />
+                      {teacher.user.isActive ? "Nonaktifkan" : "Aktifkan"}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
