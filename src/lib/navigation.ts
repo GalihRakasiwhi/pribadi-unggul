@@ -104,13 +104,6 @@ const TEACHER_NAV_ITEMS: NavItem[] = [
     enabled: true,
   },
   {
-    label: "Absensi & Materi",
-    href: "/teacher/sessions",
-    icon: "clipboard-check",
-    description: "Catat kehadiran siswa, materi, dan status sesi.",
-    enabled: false,
-  },
-  {
     label: "Rekap Upah",
     href: "/teacher/payroll",
     icon: "wallet",
