@@ -69,6 +69,9 @@ export default async function TeacherSchedulesPage({
       subject: { select: { name: true } },
       gradeLevel: { select: { name: true } },
       isCompleted: true,
+      topicSummary: true,
+      materialUrl: true,
+      materialName: true,
       notes: true,
       students: {
         orderBy: { student: { user: { fullName: "asc" } } },
@@ -94,6 +97,9 @@ export default async function TeacherSchedulesPage({
     subjectName: row.subject.name,
     gradeLevelName: row.gradeLevel.name,
     isCompleted: row.isCompleted,
+    topicSummary: row.topicSummary,
+    materialUrl: row.materialUrl,
+    materialName: row.materialName,
     notes: row.notes,
     students: row.students.map((s) => ({
       id: s.id,

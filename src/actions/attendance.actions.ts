@@ -8,10 +8,13 @@ import {
   UnauthorizedError,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { deleteFile, uploadFile, type UploadResult } from "@/lib/storage";
 import {
   saveAttendanceSchema,
+  updateSessionReportSchema,
   type SaveAttendanceInput,
 } from "@/lib/validations/attendance";
+import { validateStorageFile } from "@/lib/validations/storage";
 
 export interface AttendanceActionResult {
   success: boolean;
@@ -97,6 +100,132 @@ export async function saveAttendanceAction(
     return {
       success: false,
       error: "Terjadi kesalahan saat menyimpan absensi siswa.",
+    };
+  }
+}
+
+export async function updateSessionReportAction(
+  formData: FormData
+): Promise<AttendanceActionResult> {
+  let uploaded: UploadResult | null = null;
+
+  try {
+    const user = await requireRole(["TEACHER"]);
+
+    const parsed = updateSessionReportSchema.safeParse({
+      scheduleId: formData.get("scheduleId"),
+      topicSummary: formData.get("topicSummary"),
+      isCompleted: formData.get("isCompleted") === "true",
+      removeMaterial: formData.get("removeMaterial") === "true",
+    });
+
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ??
+          "Data materi dan status sesi tidak valid.",
+      };
+    }
+
+    const teacherProfile = await prisma.teacherProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+
+    if (!teacherProfile) {
+      return {
+        success: false,
+        error: "Profil guru untuk akun Anda belum tersedia.",
+      };
+    }
+
+    const { scheduleId, topicSummary, isCompleted, removeMaterial } =
+      parsed.data;
+
+    // Pastikan jadwal benar-benar milik guru yang sedang login (anti-IDOR)
+    const schedule = await prisma.schedule.findUnique({
+      where: { id: scheduleId },
+      select: { id: true, teacherId: true, materialPublicId: true },
+    });
+
+    if (!schedule) {
+      return { success: false, error: "Jadwal pertemuan tidak ditemukan." };
+    }
+
+    if (schedule.teacherId !== teacherProfile.id) {
+      return {
+        success: false,
+        error: "Anda tidak memiliki izin untuk memperbarui jadwal ini.",
+      };
+    }
+
+    const fileEntry = formData.get("file");
+    const hasNewFile = fileEntry instanceof File && fileEntry.size > 0;
+
+    if (hasNewFile) {
+      const fileCheck = validateStorageFile(fileEntry, "materials");
+      if (!fileCheck.success) {
+        return { success: false, error: fileCheck.error };
+      }
+      uploaded = await uploadFile(fileEntry, "materials");
+    }
+
+    const materialUpdateData = uploaded
+      ? {
+          materialUrl: uploaded.url,
+          materialName: uploaded.fileName,
+          materialPublicId: uploaded.fileKey,
+        }
+      : removeMaterial
+        ? {
+            materialUrl: null,
+            materialName: null,
+            materialPublicId: null,
+          }
+        : {};
+
+    await prisma.schedule.update({
+      where: { id: scheduleId },
+      data: {
+        topicSummary,
+        isCompleted,
+        ...materialUpdateData,
+      },
+    });
+
+    // Hapus file materi lama di Cloudinary bila diganti atau dihapus
+    if ((uploaded || removeMaterial) && schedule.materialPublicId) {
+      await deleteFile(schedule.materialPublicId).catch((storageErr) => {
+        console.error("Gagal menghapus file materi lama di storage:", storageErr);
+      });
+    }
+
+    revalidatePath("/teacher/schedules");
+    revalidatePath("/teacher");
+    revalidatePath("/staff/schedules");
+    return { success: true };
+  } catch (error) {
+    // Bersihkan file baru bila update DB gagal setelah upload berhasil
+    if (uploaded) {
+      await deleteFile(uploaded.fileKey, uploaded.resourceType).catch(
+        (cleanupErr) => {
+          console.error("Gagal membersihkan file materi setelah error DB:", cleanupErr);
+        }
+      );
+    }
+
+    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+      return { success: false, error: error.message };
+    }
+
+    console.error("Gagal memperbarui materi & status sesi:", error);
+    return {
+      success: false,
+      error:
+        error instanceof Error
+          ? error.message
+          : "Terjadi kesalahan saat menyimpan materi & status sesi.",
     };
   }
 }

@@ -8,9 +8,16 @@ import {
   ChevronDown,
   ChevronUp,
   ClipboardCheck,
+  ExternalLink,
+  FileText,
+  Trash2,
+  Upload,
   Users,
 } from "lucide-react";
-import { saveAttendanceAction } from "@/actions/attendance.actions";
+import {
+  saveAttendanceAction,
+  updateSessionReportAction,
+} from "@/actions/attendance.actions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -22,7 +29,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AttendanceStatus } from "@/generated/prisma/enums";
-import { saveAttendanceSchema } from "@/lib/validations/attendance";
+import {
+  saveAttendanceSchema,
+  updateSessionReportSchema,
+} from "@/lib/validations/attendance";
+import { validateStorageFile } from "@/lib/validations/storage";
 
 export interface TeacherScheduleStudentItem {
   id: string;
@@ -40,6 +51,9 @@ export interface TeacherScheduleItem {
   subjectName: string;
   gradeLevelName: string;
   isCompleted: boolean;
+  topicSummary: string | null;
+  materialUrl: string | null;
+  materialName: string | null;
   notes: string | null;
   students: TeacherScheduleStudentItem[];
 }
@@ -47,6 +61,13 @@ export interface TeacherScheduleItem {
 interface AttendanceDraftItem {
   status: AttendanceStatus;
   notes: string;
+}
+
+interface ReportDraft {
+  topicSummary: string;
+  isCompleted: boolean;
+  removeMaterial: boolean;
+  file: File | null;
 }
 
 const ATTENDANCE_OPTIONS: { value: AttendanceStatus; label: string }[] = [
@@ -86,7 +107,15 @@ export function TeacherSchedulesManager({
     null
   );
   const [drafts, setDrafts] = useState<Record<string, AttendanceDraftItem>>({});
+  const [reportDraft, setReportDraft] = useState<ReportDraft>({
+    topicSummary: "",
+    isCompleted: false,
+    removeMaterial: false,
+    file: null,
+  });
+
   const [savingScheduleId, setSavingScheduleId] = useState<string | null>(null);
+  const [savingReportId, setSavingReportId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -113,7 +142,7 @@ export function TeacherSchedulesManager({
     return matchesStatus && matchesText;
   });
 
-  function openAttendanceEditor(schedule: TeacherScheduleItem) {
+  function openScheduleDetail(schedule: TeacherScheduleItem) {
     if (expandedScheduleId === schedule.id) {
       setExpandedScheduleId(null);
       return;
@@ -127,6 +156,12 @@ export function TeacherSchedulesManager({
       };
     }
     setDrafts(initialDrafts);
+    setReportDraft({
+      topicSummary: schedule.topicSummary ?? "",
+      isCompleted: schedule.isCompleted,
+      removeMaterial: false,
+      file: null,
+    });
     setErrorMsg(null);
     setSuccessMsg(null);
     setExpandedScheduleId(schedule.id);
@@ -182,16 +217,72 @@ export function TeacherSchedulesManager({
     }
   }
 
+  async function handleSaveReport(schedule: TeacherScheduleItem) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const parsed = updateSessionReportSchema.safeParse({
+      scheduleId: schedule.id,
+      topicSummary: reportDraft.topicSummary,
+      isCompleted: reportDraft.isCompleted,
+      removeMaterial: reportDraft.removeMaterial,
+    });
+
+    if (!parsed.success) {
+      setErrorMsg(
+        parsed.error.issues[0]?.message ??
+          "Data materi & status sesi tidak valid."
+      );
+      return;
+    }
+
+    if (reportDraft.file) {
+      const fileCheck = validateStorageFile(reportDraft.file, "materials");
+      if (!fileCheck.success) {
+        setErrorMsg(fileCheck.error);
+        return;
+      }
+    }
+
+    const formData = new FormData();
+    formData.set("scheduleId", schedule.id);
+    formData.set("topicSummary", parsed.data.topicSummary ?? "");
+    formData.set("isCompleted", String(parsed.data.isCompleted));
+    formData.set("removeMaterial", String(parsed.data.removeMaterial));
+    if (reportDraft.file) {
+      formData.set("file", reportDraft.file);
+    }
+
+    setSavingReportId(schedule.id);
+    try {
+      const result = await updateSessionReportAction(formData);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal menyimpan materi & status sesi.");
+        return;
+      }
+
+      setReportDraft((prev) => ({
+        ...prev,
+        removeMaterial: false,
+        file: null,
+      }));
+      setSuccessMsg("Ringkasan materi dan status sesi berhasil disimpan.");
+      router.refresh();
+    } finally {
+      setSavingReportId(null);
+    }
+  }
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold tracking-tight">
-            Jadwal Mengajar &amp; Absensi
+            Jadwal Mengajar, Absensi &amp; Materi
           </h1>
           <p className="text-sm text-muted-foreground">
-            Lihat jadwal pertemuan Anda dan catat kehadiran serta catatan singkat
-            masing-masing siswa.
+            Catat kehadiran siswa, ringkasan materi, lampiran materi belajar,
+            serta status sesi terlaksana.
           </p>
         </div>
 
@@ -261,7 +352,8 @@ export function TeacherSchedulesManager({
             <div className="space-y-4">
               {filteredSchedules.map((schedule) => {
                 const isExpanded = expandedScheduleId === schedule.id;
-                const isSaving = savingScheduleId === schedule.id;
+                const isSavingAttendance = savingScheduleId === schedule.id;
+                const isSavingReport = savingReportId === schedule.id;
 
                 const countByStatus = schedule.students.reduce<
                   Record<AttendanceStatus, number>
@@ -297,6 +389,12 @@ export function TeacherSchedulesManager({
                           >
                             {schedule.isCompleted ? "Terlaksana" : "Terjadwal"}
                           </span>
+                          {schedule.materialUrl && (
+                            <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs text-foreground">
+                              <FileText className="size-3" />
+                              Materi terlampir
+                            </span>
+                          )}
                         </div>
 
                         <p className="text-sm">
@@ -329,10 +427,10 @@ export function TeacherSchedulesManager({
                         type="button"
                         variant={isExpanded ? "secondary" : "outline"}
                         size="sm"
-                        onClick={() => openAttendanceEditor(schedule)}
+                        onClick={() => openScheduleDetail(schedule)}
                       >
                         <ClipboardCheck className="size-3.5" />
-                        Catat Absensi
+                        Detail &amp; Absensi
                         {isExpanded ? (
                           <ChevronUp className="size-3.5" />
                         ) : (
@@ -342,7 +440,7 @@ export function TeacherSchedulesManager({
                     </div>
 
                     {isExpanded && (
-                      <div className="mt-4 space-y-3 border-t pt-4">
+                      <div className="mt-4 space-y-6 border-t pt-4">
                         {errorMsg && (
                           <div
                             role="alert"
@@ -361,100 +459,256 @@ export function TeacherSchedulesManager({
                           </div>
                         )}
 
-                        {schedule.students.length === 0 ? (
-                          <p className="text-sm text-muted-foreground">
-                            Belum ada siswa yang dijadwalkan pada sesi ini.
-                          </p>
-                        ) : (
-                          <>
-                            <div className="divide-y rounded-lg border">
-                              {schedule.students.map((student) => {
-                                const draft = drafts[student.id] ?? {
-                                  status: student.status,
-                                  notes: student.notes ?? "",
-                                };
+                        {/* Section Absensi Siswa */}
+                        <div className="space-y-3">
+                          <h3 className="text-sm font-semibold">
+                            Kehadiran Siswa
+                          </h3>
+                          {schedule.students.length === 0 ? (
+                            <p className="text-sm text-muted-foreground">
+                              Belum ada siswa yang dijadwalkan pada sesi ini.
+                            </p>
+                          ) : (
+                            <>
+                              <div className="divide-y rounded-lg border">
+                                {schedule.students.map((student) => {
+                                  const draft = drafts[student.id] ?? {
+                                    status: student.status,
+                                    notes: student.notes ?? "",
+                                  };
 
-                                return (
-                                  <div
-                                    key={student.id}
-                                    className="grid grid-cols-1 gap-3 p-3 md:grid-cols-12 md:items-center"
-                                  >
-                                    <div className="md:col-span-4">
-                                      <p className="text-sm font-medium">
-                                        {student.fullName}
-                                      </p>
-                                      <p className="text-xs text-muted-foreground">
-                                        {student.identifier}
-                                      </p>
+                                  return (
+                                    <div
+                                      key={student.id}
+                                      className="grid grid-cols-1 gap-3 p-3 md:grid-cols-12 md:items-center"
+                                    >
+                                      <div className="md:col-span-4">
+                                        <p className="text-sm font-medium">
+                                          {student.fullName}
+                                        </p>
+                                        <p className="text-xs text-muted-foreground">
+                                          {student.identifier}
+                                        </p>
+                                      </div>
+
+                                      <div className="md:col-span-3">
+                                        <Label
+                                          htmlFor={`status-${student.id}`}
+                                          className="sr-only"
+                                        >
+                                          Status Kehadiran
+                                        </Label>
+                                        <select
+                                          id={`status-${student.id}`}
+                                          value={draft.status}
+                                          onChange={(e) =>
+                                            updateDraft(student.id, {
+                                              status: e.target
+                                                .value as AttendanceStatus,
+                                            })
+                                          }
+                                          disabled={isSavingAttendance}
+                                          className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                                        >
+                                          {ATTENDANCE_OPTIONS.map((opt) => (
+                                            <option
+                                              key={opt.value}
+                                              value={opt.value}
+                                            >
+                                              {opt.label}
+                                            </option>
+                                          ))}
+                                        </select>
+                                      </div>
+
+                                      <div className="md:col-span-5">
+                                        <Label
+                                          htmlFor={`notes-${student.id}`}
+                                          className="sr-only"
+                                        >
+                                          Catatan Siswa
+                                        </Label>
+                                        <Input
+                                          id={`notes-${student.id}`}
+                                          value={draft.notes}
+                                          onChange={(e) =>
+                                            updateDraft(student.id, {
+                                              notes: e.target.value,
+                                            })
+                                          }
+                                          placeholder="Catatan singkat siswa (opsional)"
+                                          disabled={isSavingAttendance}
+                                        />
+                                      </div>
                                     </div>
+                                  );
+                                })}
+                              </div>
 
-                                    <div className="md:col-span-3">
-                                      <Label
-                                        htmlFor={`status-${student.id}`}
-                                        className="sr-only"
-                                      >
-                                        Status Kehadiran
-                                      </Label>
-                                      <select
-                                        id={`status-${student.id}`}
-                                        value={draft.status}
-                                        onChange={(e) =>
-                                          updateDraft(student.id, {
-                                            status: e.target
-                                              .value as AttendanceStatus,
-                                          })
-                                        }
-                                        disabled={isSaving}
-                                        className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
-                                      >
-                                        {ATTENDANCE_OPTIONS.map((opt) => (
-                                          <option
-                                            key={opt.value}
-                                            value={opt.value}
-                                          >
-                                            {opt.label}
-                                          </option>
-                                        ))}
-                                      </select>
-                                    </div>
+                              <div className="flex justify-end">
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => handleSaveAttendance(schedule)}
+                                  disabled={isSavingAttendance}
+                                >
+                                  <Check className="size-3.5" />
+                                  {isSavingAttendance
+                                    ? "Menyimpan..."
+                                    : "Simpan Absensi"}
+                                </Button>
+                              </div>
+                            </>
+                          )}
+                        </div>
 
-                                    <div className="md:col-span-5">
-                                      <Label
-                                        htmlFor={`notes-${student.id}`}
-                                        className="sr-only"
-                                      >
-                                        Catatan Siswa
-                                      </Label>
-                                      <Input
-                                        id={`notes-${student.id}`}
-                                        value={draft.notes}
-                                        onChange={(e) =>
-                                          updateDraft(student.id, {
-                                            notes: e.target.value,
-                                          })
-                                        }
-                                        placeholder="Catatan singkat siswa (opsional)"
-                                        disabled={isSaving}
-                                      />
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                            </div>
+                        {/* Section Materi & Status Sesi */}
+                        <div className="space-y-3 border-t pt-4">
+                          <h3 className="text-sm font-semibold">
+                            Materi &amp; Status Sesi
+                          </h3>
 
-                            <div className="flex justify-end">
-                              <Button
-                                type="button"
-                                size="sm"
-                                onClick={() => handleSaveAttendance(schedule)}
-                                disabled={isSaving}
-                              >
-                                <Check className="size-3.5" />
-                                {isSaving ? "Menyimpan..." : "Simpan Absensi"}
-                              </Button>
-                            </div>
-                          </>
-                        )}
+                          <div className="space-y-2">
+                            <Label htmlFor={`topic-${schedule.id}`}>
+                              Ringkasan Materi yang Disampaikan
+                            </Label>
+                            <textarea
+                              id={`topic-${schedule.id}`}
+                              rows={3}
+                              value={reportDraft.topicSummary}
+                              onChange={(e) =>
+                                setReportDraft((prev) => ({
+                                  ...prev,
+                                  topicSummary: e.target.value,
+                                }))
+                              }
+                              placeholder="Contoh: Pembahasan persamaan kuadrat & latihan soal cerita..."
+                              disabled={isSavingReport}
+                              className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor={`material-${schedule.id}`}>
+                              File Materi Belajar (PDF, Office, atau Gambar,
+                              maks. 10 MB)
+                            </Label>
+
+                            {schedule.materialUrl && !reportDraft.removeMaterial && (
+                              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/30 px-3 py-2 text-xs">
+                                <a
+                                  href={schedule.materialUrl}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline"
+                                >
+                                  <FileText className="size-3.5" />
+                                  {schedule.materialName ?? "Lihat File Materi"}
+                                  <ExternalLink className="size-3" />
+                                </a>
+
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() =>
+                                    setReportDraft((prev) => ({
+                                      ...prev,
+                                      removeMaterial: true,
+                                    }))
+                                  }
+                                  disabled={isSavingReport}
+                                >
+                                  <Trash2 className="size-3 text-destructive" />
+                                  Hapus Lampiran
+                                </Button>
+                              </div>
+                            )}
+
+                            {reportDraft.removeMaterial && (
+                              <div className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                                <span>
+                                  Lampiran materi akan dihapus saat Anda klik
+                                  Simpan Materi &amp; Status.
+                                </span>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="xs"
+                                  onClick={() =>
+                                    setReportDraft((prev) => ({
+                                      ...prev,
+                                      removeMaterial: false,
+                                    }))
+                                  }
+                                  disabled={isSavingReport}
+                                >
+                                  Batalkan
+                                </Button>
+                              </div>
+                            )}
+
+                            <Input
+                              id={`material-${schedule.id}`}
+                              type="file"
+                              accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,image/jpeg,image/png,image/webp"
+                              onChange={(e) => {
+                                const file = e.target.files?.[0] ?? null;
+                                if (file) {
+                                  const check = validateStorageFile(
+                                    file,
+                                    "materials"
+                                  );
+                                  if (!check.success) {
+                                    setErrorMsg(check.error);
+                                    e.target.value = "";
+                                    return;
+                                  }
+                                  setErrorMsg(null);
+                                }
+                                setReportDraft((prev) => ({
+                                  ...prev,
+                                  file,
+                                  removeMaterial: false,
+                                }));
+                              }}
+                              disabled={isSavingReport}
+                            />
+                          </div>
+
+                          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                            <label className="flex cursor-pointer items-center gap-2 text-sm font-medium">
+                              <input
+                                type="checkbox"
+                                checked={reportDraft.isCompleted}
+                                onChange={(e) =>
+                                  setReportDraft((prev) => ({
+                                    ...prev,
+                                    isCompleted: e.target.checked,
+                                  }))
+                                }
+                                disabled={isSavingReport}
+                                className="size-4 rounded border-input"
+                              />
+                              <span>
+                                Tandai sesi sudah terlaksana (dihitung dalam
+                                rekap upah)
+                              </span>
+                            </label>
+
+                            <Button
+                              type="button"
+                              size="sm"
+                              onClick={() => handleSaveReport(schedule)}
+                              disabled={isSavingReport}
+                            >
+                              <Upload className="size-3.5" />
+                              {isSavingReport
+                                ? "Menyimpan..."
+                                : "Simpan Materi & Status"}
+                            </Button>
+                          </div>
+                        </div>
                       </div>
                     )}
                   </div>

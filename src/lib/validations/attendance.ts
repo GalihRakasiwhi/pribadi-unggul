@@ -24,3 +24,12 @@ export const saveAttendanceSchema = z.object({
 });
 
 export type SaveAttendanceInput = z.input<typeof saveAttendanceSchema>;
+
+export const updateSessionReportSchema = z.object({
+  scheduleId: z.string().trim().min(1, "ID jadwal wajib ada."),
+  topicSummary: z.preprocess(emptyToNull, z.string().nullable()),
+  isCompleted: z.boolean(),
+  removeMaterial: z.boolean().default(false),
+});
+
+export type UpdateSessionReportInput = z.input<typeof updateSessionReportSchema>;

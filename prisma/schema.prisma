@@ -207,10 +207,11 @@ model Schedule {
   sessionTime   SessionTime    @relation(fields: [sessionTimeId], references: [id], onDelete: Restrict)
 
   // Diisi oleh guru pada jadwal pertemuannya
-  topicSummary String? // Materi yang disampaikan
-  materialUrl  String? // URL file materi (via src/lib/storage.ts)
-  materialName String? // Nama file asli materi
-  isCompleted  Boolean  @default(false) // Menandai sesi sudah terlaksana untuk rekap upah
+  topicSummary     String? // Materi yang disampaikan
+  materialUrl      String? // URL file materi (via src/lib/storage.ts)
+  materialName     String? // Nama file asli materi
+  materialPublicId String? // Key/ID file di storage untuk deleteFile
+  isCompleted      Boolean  @default(false) // Menandai sesi sudah terlaksana untuk rekap upah
   notes        String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
