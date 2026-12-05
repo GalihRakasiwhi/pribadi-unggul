@@ -128,18 +128,12 @@ const STUDENT_NAV_ITEMS: NavItem[] = [
     enabled: true,
   },
   {
-    label: "Jadwal Belajar",
+    label: "Jadwal, Kehadiran & Materi",
     href: "/student/schedules",
     icon: "calendar",
-    description: "Lihat jadwal sesi belajar dan materi guru.",
-    enabled: false,
-  },
-  {
-    label: "Kuota Bulanan",
-    href: "/student/quota",
-    icon: "bar-chart",
-    description: "Pantau progres target 16 sesi per bulan.",
-    enabled: false,
+    description:
+      "Lihat jadwal belajar, progres kuota bulanan, kehadiran, dan materi guru.",
+    enabled: true,
   },
   {
     label: "Riwayat Akademik",
