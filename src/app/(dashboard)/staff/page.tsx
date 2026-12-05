@@ -74,7 +74,7 @@ export default async function StaffDashboardPage() {
           value: scheduleCount,
           helper: "Pertemuan terjadwal",
           href: "/staff/schedules",
-          enabled: false,
+          enabled: true,
         },
       ]}
     />

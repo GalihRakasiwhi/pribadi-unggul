@@ -69,7 +69,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     href: "/staff/schedules",
     icon: "calendar",
     description: "Penjadwalan sesi privat per guru, mapel, dan siswa.",
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Rekap Upah Guru",
