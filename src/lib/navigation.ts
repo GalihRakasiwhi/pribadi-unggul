@@ -34,7 +34,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     href: "/staff/students",
     icon: "users",
     description: "Kelola data siswa, target sesi bulanan, dan akun.",
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Guru",

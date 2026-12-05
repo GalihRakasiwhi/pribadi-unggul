@@ -45,7 +45,7 @@ export default async function StaffDashboardPage() {
           ],
           helper: "Siswa terdaftar aktif",
           href: "/staff/students",
-          enabled: false,
+          enabled: true,
         },
         {
           label: "Total Guru",
