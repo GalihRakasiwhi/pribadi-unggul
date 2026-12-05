@@ -47,9 +47,10 @@ model User {
   identifier   String   @unique // Wajib ada: misal kode/nomor induk atau ID unik akun
   email        String?  @unique // Opsional: siswa SD bisa null
   username     String?  @unique // Opsional: jika user menggunakan username
-  passwordHash String
-  image        String?
-  fullName     String
+  passwordHash  String
+  image         String?
+  imagePublicId String? // Key/ID foto profil di storage untuk deleteFile
+  fullName      String
   gender       Gender   @default(MALE)
   phone        String?
   address      String?

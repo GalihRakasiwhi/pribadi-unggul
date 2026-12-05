@@ -11,7 +11,8 @@ export type NavIconKey =
   | "wallet"
   | "camera"
   | "clipboard-check"
-  | "bar-chart";
+  | "bar-chart"
+  | "user";
 
 export interface NavItem {
   label: string;
@@ -146,6 +147,13 @@ const STUDENT_NAV_ITEMS: NavItem[] = [
     icon: "school",
     description: "Lihat riwayat sekolah dan kelas yang tercatat.",
     enabled: false,
+  },
+  {
+    label: "Profil Saya",
+    href: "/student/profile",
+    icon: "user",
+    description: "Perbarui data kontak, orang tua/wali, dan foto profil.",
+    enabled: true,
   },
 ];
 
