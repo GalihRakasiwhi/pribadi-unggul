@@ -83,7 +83,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     href: "/staff/documentations",
     icon: "camera",
     description: "Unggah dan arsip dokumentasi kegiatan bimbel.",
-    enabled: false,
+    enabled: true,
   },
 ];
 
