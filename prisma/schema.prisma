@@ -239,6 +239,7 @@ model ActivityDocumentation {
   activityDate DateTime
   fileUrl      String // Via src/lib/storage.ts
   fileName     String
+  fileKey      String? // Public ID / key di storage untuk deleteFile
   uploadedById String
   uploadedBy   User     @relation(fields: [uploadedById], references: [id], onDelete: Restrict)
   createdAt    DateTime @default(now())
