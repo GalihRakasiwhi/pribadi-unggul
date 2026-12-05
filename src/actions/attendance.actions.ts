@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import {
+  type AuthUser,
   ForbiddenError,
   requireRole,
   UnauthorizedError,
@@ -21,11 +22,55 @@ export interface AttendanceActionResult {
   error?: string;
 }
 
+/**
+ * Mengizinkan ADMIN, STAFF dengan flag `canAssistSessionInput === true`,
+ * serta TEACHER pemilik jadwal tersebut.
+ */
+async function canManageScheduleSession(
+  user: AuthUser,
+  scheduleTeacherId: string
+): Promise<boolean> {
+  if (user.roles.includes("ADMIN")) {
+    return true;
+  }
+
+  if (user.roles.includes("STAFF")) {
+    const staffProfile = await prisma.staffProfile.findUnique({
+      where: { userId: user.id },
+      select: { canAssistSessionInput: true },
+    });
+    if (staffProfile?.canAssistSessionInput) {
+      return true;
+    }
+  }
+
+  if (user.roles.includes("TEACHER")) {
+    const teacherProfile = await prisma.teacherProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+    if (teacherProfile?.id === scheduleTeacherId) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function revalidateSessionPaths() {
+  revalidatePath("/teacher/schedules");
+  revalidatePath("/staff/schedules");
+  revalidatePath("/teacher/payroll");
+  revalidatePath("/staff/payroll");
+  revalidatePath("/teacher");
+  revalidatePath("/staff");
+}
+
 export async function saveAttendanceAction(
   input: SaveAttendanceInput
 ): Promise<AttendanceActionResult> {
   try {
-    const user = await requireRole(["TEACHER"]);
+    const user = await requireRole(["ADMIN", "STAFF", "TEACHER"]);
 
     const parsed = saveAttendanceSchema.safeParse(input);
     if (!parsed.success) {
@@ -36,21 +81,8 @@ export async function saveAttendanceAction(
       };
     }
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    });
-
-    if (!teacherProfile) {
-      return {
-        success: false,
-        error: "Profil guru untuk akun Anda belum tersedia.",
-      };
-    }
-
     const { scheduleId, items } = parsed.data;
 
-    // Pastikan jadwal benar-benar milik guru yang sedang login (anti-IDOR)
     const schedule = await prisma.schedule.findUnique({
       where: { id: scheduleId },
       select: { id: true, teacherId: true },
@@ -60,7 +92,8 @@ export async function saveAttendanceAction(
       return { success: false, error: "Jadwal pertemuan tidak ditemukan." };
     }
 
-    if (schedule.teacherId !== teacherProfile.id) {
+    const allowed = await canManageScheduleSession(user, schedule.teacherId);
+    if (!allowed) {
       return {
         success: false,
         error: "Anda tidak memiliki izin untuk mengubah absensi jadwal ini.",
@@ -82,8 +115,7 @@ export async function saveAttendanceAction(
       }
     });
 
-    revalidatePath("/teacher/schedules");
-    revalidatePath("/teacher");
+    revalidateSessionPaths();
     return { success: true };
   } catch (error) {
     if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
@@ -110,7 +142,7 @@ export async function updateSessionReportAction(
   let uploaded: UploadResult | null = null;
 
   try {
-    const user = await requireRole(["TEACHER"]);
+    const user = await requireRole(["ADMIN", "STAFF", "TEACHER"]);
 
     const parsed = updateSessionReportSchema.safeParse({
       scheduleId: formData.get("scheduleId"),
@@ -128,22 +160,9 @@ export async function updateSessionReportAction(
       };
     }
 
-    const teacherProfile = await prisma.teacherProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true },
-    });
-
-    if (!teacherProfile) {
-      return {
-        success: false,
-        error: "Profil guru untuk akun Anda belum tersedia.",
-      };
-    }
-
     const { scheduleId, topicSummary, isCompleted, removeMaterial } =
       parsed.data;
 
-    // Pastikan jadwal benar-benar milik guru yang sedang login (anti-IDOR)
     const schedule = await prisma.schedule.findUnique({
       where: { id: scheduleId },
       select: { id: true, teacherId: true, materialPublicId: true },
@@ -153,7 +172,8 @@ export async function updateSessionReportAction(
       return { success: false, error: "Jadwal pertemuan tidak ditemukan." };
     }
 
-    if (schedule.teacherId !== teacherProfile.id) {
+    const allowed = await canManageScheduleSession(user, schedule.teacherId);
+    if (!allowed) {
       return {
         success: false,
         error: "Anda tidak memiliki izin untuk memperbarui jadwal ini.",
@@ -197,20 +217,24 @@ export async function updateSessionReportAction(
     // Hapus file materi lama di Cloudinary bila diganti atau dihapus
     if ((uploaded || removeMaterial) && schedule.materialPublicId) {
       await deleteFile(schedule.materialPublicId).catch((storageErr) => {
-        console.error("Gagal menghapus file materi lama di storage:", storageErr);
+        console.error(
+          "Gagal menghapus file materi lama di storage:",
+          storageErr
+        );
       });
     }
 
-    revalidatePath("/teacher/schedules");
-    revalidatePath("/teacher");
-    revalidatePath("/staff/schedules");
+    revalidateSessionPaths();
     return { success: true };
   } catch (error) {
     // Bersihkan file baru bila update DB gagal setelah upload berhasil
     if (uploaded) {
       await deleteFile(uploaded.fileKey, uploaded.resourceType).catch(
         (cleanupErr) => {
-          console.error("Gagal membersihkan file materi setelah error DB:", cleanupErr);
+          console.error(
+            "Gagal membersihkan file materi setelah error DB:",
+            cleanupErr
+          );
         }
       );
     }

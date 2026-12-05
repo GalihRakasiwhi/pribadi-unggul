@@ -6,6 +6,7 @@ import { Plus, Power, Shield, Trash2, X } from "lucide-react";
 import {
   createStaffUserAction,
   deleteStaffUserAction,
+  toggleStaffAssistPermissionAction,
   toggleStaffUserStatusAction,
   updateUserRolesAction,
 } from "@/actions/admin-user.actions";
@@ -37,6 +38,7 @@ export interface AdminUserListItem {
   roles: Role[];
   isActive: boolean;
   position: string | null;
+  canAssistSessionInput: boolean;
   historicalCount: number;
 }
 
@@ -53,6 +55,7 @@ interface CreateUserFormState {
   address: string;
   position: string;
   notes: string;
+  canAssistSessionInput: boolean;
   roles: Role[];
 }
 
@@ -67,6 +70,7 @@ const EMPTY_CREATE_FORM: CreateUserFormState = {
   address: "",
   position: "",
   notes: "",
+  canAssistSessionInput: false,
   roles: ["STAFF"],
 };
 
@@ -199,6 +203,23 @@ export function AdminUsersManager({
         return;
       }
       setSuccessMsg("Status akun berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleToggleAssistPermission(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await toggleStaffAssistPermissionAction(userId);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal mengubah izin bantu input.");
+        return;
+      }
+      setSuccessMsg("Izin bantuan input absensi & materi berhasil diperbarui.");
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -472,6 +493,29 @@ export function AdminUsersManager({
                 </div>
               </div>
 
+              {(form.roles.includes("STAFF") || form.roles.includes("ADMIN")) && (
+                <div className="rounded-lg border p-3">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
+                    <input
+                      type="checkbox"
+                      checked={form.canAssistSessionInput}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          canAssistSessionInput: e.target.checked,
+                        })
+                      }
+                      disabled={isBusy}
+                      className="size-4 rounded border-input"
+                    />
+                    <span>
+                      Izinkan bantu input absensi &amp; materi jadwal (khusus
+                      Staff terpilih)
+                    </span>
+                  </label>
+                </div>
+              )}
+
               <div className="flex justify-end gap-2">
                 <Button
                   type="button"
@@ -584,6 +628,13 @@ export function AdminUsersManager({
                               {ROLE_LABELS[role]}
                             </span>
                           ))}
+                          {u.roles.includes("STAFF") &&
+                            !u.roles.includes("ADMIN") &&
+                            u.canAssistSessionInput && (
+                              <span className="rounded bg-blue-500/15 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-400">
+                                Izin Input Absensi/Materi
+                              </span>
+                            )}
                         </div>
 
                         <p className="text-xs text-muted-foreground">
@@ -624,6 +675,23 @@ export function AdminUsersManager({
                           <Shield className="size-3.5" />
                           Ubah Role
                         </Button>
+
+                        {u.roles.includes("STAFF") &&
+                          !u.roles.includes("ADMIN") && (
+                            <Button
+                              type="button"
+                              variant={
+                                u.canAssistSessionInput ? "default" : "outline"
+                              }
+                              size="sm"
+                              onClick={() => handleToggleAssistPermission(u.id)}
+                              disabled={isBusy}
+                            >
+                              {u.canAssistSessionInput
+                                ? "Cabut Izin Absensi/Materi"
+                                : "Izinkan Absensi/Materi"}
+                            </Button>
+                          )}
 
                         {!isSelf && (
                           <>

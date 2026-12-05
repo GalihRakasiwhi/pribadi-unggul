@@ -20,7 +20,7 @@ export default async function StaffUsersPage() {
       roles: true,
       isActive: true,
       staffProfile: {
-        select: { position: true },
+        select: { position: true, canAssistSessionInput: true },
       },
       _count: {
         select: { uploadedDocumentations: true },
@@ -61,6 +61,7 @@ export default async function StaffUsersPage() {
       roles: u.roles,
       isActive: u.isActive,
       position: u.staffProfile?.position ?? null,
+      canAssistSessionInput: u.staffProfile?.canAssistSessionInput ?? false,
       historicalCount,
     };
   });
