@@ -10,7 +10,11 @@ import {
 import { prisma } from "@/lib/prisma";
 import { deleteFile, uploadFile, type UploadResult } from "@/lib/storage";
 import { validateStorageFile } from "@/lib/validations/storage";
-import { studentSelfProfileSchema } from "@/lib/validations/student-profile";
+import {
+  studentAcademicHistorySchema,
+  studentSelfProfileSchema,
+  type StudentAcademicHistoryInput,
+} from "@/lib/validations/student-profile";
 
 export interface StudentProfileActionResult {
   success: boolean;
@@ -149,5 +153,226 @@ export async function updateStudentSelfProfileAction(
           ? error.message
           : "Terjadi kesalahan saat memperbarui profil.",
     };
+  }
+}
+
+function revalidateStudentAcademicPaths() {
+  revalidatePath("/student/academic-history");
+  revalidatePath("/student");
+  revalidatePath("/staff/students");
+}
+
+function handleAcademicHistoryError(
+  error: unknown
+): StudentProfileActionResult {
+  if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+    return { success: false, error: error.message };
+  }
+
+  if (error instanceof Prisma.PrismaClientKnownRequestError) {
+    if (error.code === "P2003") {
+      return { success: false, error: "Sekolah yang dipilih tidak valid." };
+    }
+    if (error.code === "P2025") {
+      return { success: false, error: "Riwayat sekolah tidak ditemukan." };
+    }
+  }
+
+  console.error("Gagal memproses riwayat sekolah siswa:", error);
+  return {
+    success: false,
+    error: "Terjadi kesalahan saat memproses riwayat sekolah.",
+  };
+}
+
+export async function createStudentSelfAcademicHistoryAction(
+  input: StudentAcademicHistoryInput
+): Promise<StudentProfileActionResult> {
+  try {
+    const user = await requireRole(["STUDENT"]);
+    const parsed = studentAcademicHistorySchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ??
+          "Input riwayat sekolah tidak valid.",
+      };
+    }
+
+    const studentProfile = await prisma.studentProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+
+    if (!studentProfile) {
+      return {
+        success: false,
+        error: "Profil siswa untuk akun Anda belum tersedia.",
+      };
+    }
+
+    const data = parsed.data;
+
+    // Jika entri baru ditandai aktif, nonaktifkan riwayat aktif lama dalam transaksi
+    await prisma.$transaction(async (tx) => {
+      if (data.isCurrent) {
+        await tx.studentAcademicHistory.updateMany({
+          where: { studentId: studentProfile.id, isCurrent: true },
+          data: { isCurrent: false },
+        });
+      }
+
+      await tx.studentAcademicHistory.create({
+        data: {
+          studentId: studentProfile.id,
+          schoolId: data.schoolId,
+          level: data.level,
+          className: data.className,
+          academicYear: data.academicYear,
+          isCurrent: data.isCurrent,
+        },
+      });
+    });
+
+    revalidateStudentAcademicPaths();
+    return { success: true };
+  } catch (error) {
+    return handleAcademicHistoryError(error);
+  }
+}
+
+export async function updateStudentSelfAcademicHistoryAction(
+  historyId: string,
+  input: StudentAcademicHistoryInput
+): Promise<StudentProfileActionResult> {
+  try {
+    const user = await requireRole(["STUDENT"]);
+    const parsed = studentAcademicHistorySchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ??
+          "Input riwayat sekolah tidak valid.",
+      };
+    }
+
+    const studentProfile = await prisma.studentProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+
+    if (!studentProfile) {
+      return {
+        success: false,
+        error: "Profil siswa untuk akun Anda belum tersedia.",
+      };
+    }
+
+    const existing = await prisma.studentAcademicHistory.findUnique({
+      where: { id: historyId },
+      select: { id: true, studentId: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Riwayat sekolah tidak ditemukan." };
+    }
+
+    // Pastikan siswa hanya dapat mengubah riwayat miliknya sendiri (anti-IDOR)
+    if (existing.studentId !== studentProfile.id) {
+      return {
+        success: false,
+        error: "Anda tidak memiliki izin untuk mengubah riwayat ini.",
+      };
+    }
+
+    const data = parsed.data;
+
+    await prisma.$transaction(async (tx) => {
+      if (data.isCurrent) {
+        await tx.studentAcademicHistory.updateMany({
+          where: {
+            studentId: studentProfile.id,
+            isCurrent: true,
+            id: { not: historyId },
+          },
+          data: { isCurrent: false },
+        });
+      }
+
+      await tx.studentAcademicHistory.update({
+        where: { id: historyId },
+        data: {
+          schoolId: data.schoolId,
+          level: data.level,
+          className: data.className,
+          academicYear: data.academicYear,
+          isCurrent: data.isCurrent,
+        },
+      });
+    });
+
+    revalidateStudentAcademicPaths();
+    return { success: true };
+  } catch (error) {
+    return handleAcademicHistoryError(error);
+  }
+}
+
+export async function setCurrentAcademicHistoryAction(
+  historyId: string
+): Promise<StudentProfileActionResult> {
+  try {
+    const user = await requireRole(["STUDENT"]);
+
+    const studentProfile = await prisma.studentProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true },
+    });
+
+    if (!studentProfile) {
+      return {
+        success: false,
+        error: "Profil siswa untuk akun Anda belum tersedia.",
+      };
+    }
+
+    const existing = await prisma.studentAcademicHistory.findUnique({
+      where: { id: historyId },
+      select: { id: true, studentId: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Riwayat sekolah tidak ditemukan." };
+    }
+
+    if (existing.studentId !== studentProfile.id) {
+      return {
+        success: false,
+        error: "Anda tidak memiliki izin untuk mengubah riwayat ini.",
+      };
+    }
+
+    await prisma.$transaction(async (tx) => {
+      await tx.studentAcademicHistory.updateMany({
+        where: {
+          studentId: studentProfile.id,
+          isCurrent: true,
+          id: { not: historyId },
+        },
+        data: { isCurrent: false },
+      });
+
+      await tx.studentAcademicHistory.update({
+        where: { id: historyId },
+        data: { isCurrent: true },
+      });
+    });
+
+    revalidateStudentAcademicPaths();
+    return { success: true };
+  } catch (error) {
+    return handleAcademicHistoryError(error);
   }
 }

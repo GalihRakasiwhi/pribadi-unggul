@@ -146,7 +146,7 @@ const STUDENT_NAV_ITEMS: NavItem[] = [
     href: "/student/academic-history",
     icon: "school",
     description: "Lihat riwayat sekolah dan kelas yang tercatat.",
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Profil Saya",
