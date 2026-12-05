@@ -25,7 +25,18 @@ function getMonthRange(month: string): { monthStart: Date; monthEnd: Date } {
 export default async function StaffSchedulesPage({
   searchParams,
 }: StaffSchedulesPageProps) {
-  await requireRouteRole(["ADMIN", "STAFF"]);
+  const user = await requireRouteRole(["ADMIN", "STAFF"]);
+
+  const staffProfile = user.roles.includes("ADMIN")
+    ? null
+    : await prisma.staffProfile.findUnique({
+        where: { userId: user.id },
+        select: { canAssistSessionInput: true },
+      });
+
+  const canAssistSessionInput =
+    user.roles.includes("ADMIN") ||
+    Boolean(staffProfile?.canAssistSessionInput);
 
   const resolvedParams = await searchParams;
   const month = resolveMonthParam(resolvedParams.month);
@@ -62,10 +73,16 @@ export default async function StaffSchedulesPage({
           select: { user: { select: { fullName: true } } },
         },
         isCompleted: true,
+        topicSummary: true,
+        materialUrl: true,
+        materialName: true,
         notes: true,
         students: {
           select: {
+            id: true,
             studentId: true,
+            status: true,
+            notes: true,
             student: {
               select: {
                 user: { select: { fullName: true, identifier: true } },
@@ -136,11 +153,17 @@ export default async function StaffSchedulesPage({
     teacherId: row.teacherId,
     teacherName: row.teacher.user.fullName,
     isCompleted: row.isCompleted,
+    topicSummary: row.topicSummary,
+    materialUrl: row.materialUrl,
+    materialName: row.materialName,
     notes: row.notes,
     students: row.students.map((s) => ({
+      id: s.id,
       studentId: s.studentId,
       fullName: s.student.user.fullName,
       identifier: s.student.user.identifier,
+      status: s.status,
+      notes: s.notes,
     })),
   }));
 
@@ -165,6 +188,7 @@ export default async function StaffSchedulesPage({
   return (
     <SchedulesManager
       month={month}
+      canAssistSessionInput={canAssistSessionInput}
       schedules={schedules}
       sessionTimes={sessionTimeRows}
       gradeLevels={gradeLevelRows}

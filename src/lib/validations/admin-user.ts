@@ -35,6 +35,7 @@ export const createStaffUserSchema = z.object({
   address: optionalTextSchema,
   position: optionalTextSchema,
   notes: optionalTextSchema,
+  canAssistSessionInput: z.boolean().default(false),
   roles: uniqueRolesSchema,
 });
 

@@ -2,7 +2,19 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Calendar, Pencil, Plus, Trash2, Users, X } from "lucide-react";
+import {
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  ClipboardCheck,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+  X,
+} from "lucide-react";
+import { ScheduleSessionEditor } from "@/components/shared/schedule-session-editor";
+import type { AttendanceStatus } from "@/generated/prisma/enums";
 import {
   createScheduleAction,
   deleteScheduleAction,
@@ -60,11 +72,17 @@ export interface ScheduleListItem {
   teacherId: string;
   teacherName: string;
   isCompleted: boolean;
+  topicSummary: string | null;
+  materialUrl: string | null;
+  materialName: string | null;
   notes: string | null;
   students: {
+    id: string;
     studentId: string;
     fullName: string;
     identifier: string;
+    status: AttendanceStatus;
+    notes: string | null;
   }[];
 }
 
@@ -101,6 +119,7 @@ function getQuotaBadgeClass(count: number, target: number): string {
 
 interface SchedulesManagerProps {
   month: string;
+  canAssistSessionInput: boolean;
   schedules: ScheduleListItem[];
   sessionTimes: ScheduleOption[];
   gradeLevels: GradeOption[];
@@ -111,6 +130,7 @@ interface SchedulesManagerProps {
 
 export function SchedulesManager({
   month,
+  canAssistSessionInput,
   schedules,
   sessionTimes,
   gradeLevels,
@@ -133,6 +153,7 @@ export function SchedulesManager({
   const [formError, setFormError] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [expandedAssistId, setExpandedAssistId] = useState<string | null>(null);
 
   const [form, setForm] = useState<ScheduleFormState>({
     sessionDate: defaultDate,
@@ -654,104 +675,133 @@ export function SchedulesManager({
             </p>
           ) : (
             <div className="divide-y">
-              {filteredSchedules.map((item) => (
-                <div
-                  key={item.id}
-                  className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
-                >
-                  <div className="space-y-1.5">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="flex items-center gap-1.5 text-sm font-semibold">
-                        <Calendar className="size-3.5 text-muted-foreground" />
-                        {formatDisplayDate(item.sessionDate)}
-                      </span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-                        {item.sessionTimeLabel}
-                      </span>
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-medium ${
-                          item.isCompleted
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {item.isCompleted ? "Terlaksana" : "Terjadwal"}
-                      </span>
-                    </div>
+              {filteredSchedules.map((item) => {
+                const isAssistExpanded = expandedAssistId === item.id;
 
-                    <p className="text-sm">
-                      <span className="font-medium">{item.subjectName}</span>{" "}
-                      &middot; {item.gradeLevelName} &middot; Guru:{" "}
-                      <span className="font-medium">{item.teacherName}</span>
-                    </p>
+                return (
+                  <div key={item.id} className="py-3.5">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="space-y-1.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="flex items-center gap-1.5 text-sm font-semibold">
+                            <Calendar className="size-3.5 text-muted-foreground" />
+                            {formatDisplayDate(item.sessionDate)}
+                          </span>
+                          <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                            {item.sessionTimeLabel}
+                          </span>
+                          <span
+                            className={`rounded px-2 py-0.5 text-xs font-medium ${
+                              item.isCompleted
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                : "bg-muted text-muted-foreground"
+                            }`}
+                          >
+                            {item.isCompleted ? "Terlaksana" : "Terjadwal"}
+                          </span>
+                        </div>
 
-                    <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                      <Users className="size-3.5" />
-                      {item.students.map((s) => (
-                        <span
-                          key={s.studentId}
-                          className="rounded border px-1.5 py-0.5 text-foreground"
-                        >
-                          {s.fullName}
-                        </span>
-                      ))}
-                    </div>
+                        <p className="text-sm">
+                          <span className="font-medium">{item.subjectName}</span>{" "}
+                          &middot; {item.gradeLevelName} &middot; Guru:{" "}
+                          <span className="font-medium">{item.teacherName}</span>
+                        </p>
 
-                    {item.notes && (
-                      <p className="text-xs text-muted-foreground">
-                        Catatan: {item.notes}
-                      </p>
-                    )}
-                  </div>
+                        <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                          <Users className="size-3.5" />
+                          {item.students.map((s) => (
+                            <span
+                              key={s.studentId}
+                              className="rounded border px-1.5 py-0.5 text-foreground"
+                            >
+                              {s.fullName}
+                            </span>
+                          ))}
+                        </div>
 
-                  <div className="flex flex-wrap items-center gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() => openEditForm(item)}
-                      disabled={isBusy}
-                    >
-                      <Pencil className="size-3.5" />
-                      Edit
-                    </Button>
-
-                    {confirmDeleteId === item.id ? (
-                      <div className="flex items-center gap-1">
-                        <Button
-                          type="button"
-                          variant="destructive"
-                          size="sm"
-                          onClick={() => handleDelete(item.id)}
-                          disabled={isBusy}
-                        >
-                          Ya, Hapus
-                        </Button>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => setConfirmDeleteId(null)}
-                          disabled={isBusy}
-                        >
-                          Batal
-                        </Button>
+                        {item.notes && (
+                          <p className="text-xs text-muted-foreground">
+                            Catatan: {item.notes}
+                          </p>
+                        )}
                       </div>
-                    ) : (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        size="sm"
-                        onClick={() => setConfirmDeleteId(item.id)}
-                        disabled={isBusy}
-                      >
-                        <Trash2 className="size-3.5" />
-                        Hapus
-                      </Button>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {canAssistSessionInput && (
+                          <Button
+                            type="button"
+                            variant={isAssistExpanded ? "secondary" : "outline"}
+                            size="sm"
+                            onClick={() =>
+                              setExpandedAssistId(
+                                isAssistExpanded ? null : item.id
+                              )
+                            }
+                            disabled={isBusy}
+                          >
+                            <ClipboardCheck className="size-3.5" />
+                            Absensi &amp; Materi
+                            {isAssistExpanded ? (
+                              <ChevronUp className="size-3.5" />
+                            ) : (
+                              <ChevronDown className="size-3.5" />
+                            )}
+                          </Button>
+                        )}
+
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openEditForm(item)}
+                          disabled={isBusy}
+                        >
+                          <Pencil className="size-3.5" />
+                          Edit
+                        </Button>
+
+                        {confirmDeleteId === item.id ? (
+                          <div className="flex items-center gap-1">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDelete(item.id)}
+                              disabled={isBusy}
+                            >
+                              Ya, Hapus
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmDeleteId(null)}
+                              disabled={isBusy}
+                            >
+                              Batal
+                            </Button>
+                          </div>
+                        ) : (
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => setConfirmDeleteId(item.id)}
+                            disabled={isBusy}
+                          >
+                            <Trash2 className="size-3.5" />
+                            Hapus
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+
+                    {canAssistSessionInput && isAssistExpanded && (
+                      <ScheduleSessionEditor schedule={item} />
                     )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>

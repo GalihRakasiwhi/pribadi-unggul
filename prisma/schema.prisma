@@ -68,11 +68,12 @@ model User {
 }
 
 model StaffProfile {
-  id       String  @id @default(cuid())
-  userId   String  @unique
-  user     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  position String? // Misal: Admin Operasional, Koordinator Akademik
-  notes    String?
+  id                    String  @id @default(cuid())
+  userId                String  @unique
+  user                  User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+  position              String? // Misal: Admin Operasional, Koordinator Akademik
+  notes                 String?
+  canAssistSessionInput Boolean @default(false) // Izin khusus membantu input absensi & materi jadwal
 }
 
 model TeacherProfile {
