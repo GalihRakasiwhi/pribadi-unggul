@@ -100,7 +100,7 @@ const TEACHER_NAV_ITEMS: NavItem[] = [
     href: "/teacher/schedules",
     icon: "calendar",
     description: "Lihat jadwal pertemuan dan daftar siswa.",
-    enabled: false,
+    enabled: true,
   },
   {
     label: "Absensi & Materi",
