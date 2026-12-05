@@ -4,6 +4,7 @@ export const STORAGE_FOLDERS = [
   "materials",
   "documentations",
   "activities",
+  "avatars",
 ] as const;
 export type StorageFolder = (typeof STORAGE_FOLDERS)[number];
 
@@ -30,12 +31,14 @@ export const ALLOWED_MIME_TYPES: Record<StorageFolder, readonly string[]> = {
   materials: MATERIAL_MIME_TYPES,
   documentations: IMAGE_MIME_TYPES,
   activities: IMAGE_MIME_TYPES,
+  avatars: IMAGE_MIME_TYPES,
 };
 
 export const MAX_FILE_SIZE_BYTES: Record<StorageFolder, number> = {
   materials: 10 * 1024 * 1024, // 10 MB
   documentations: 5 * 1024 * 1024, // 5 MB
   activities: 5 * 1024 * 1024, // 5 MB per foto
+  avatars: 2 * 1024 * 1024, // 2 MB
 };
 
 export const fileMetadataSchema = z
@@ -51,8 +54,10 @@ export const fileMetadataSchema = z
       ctx.addIssue({
         code: "custom",
         message:
-          data.folder === "documentations" || data.folder === "activities"
-            ? "Dokumentasi hanya mendukung gambar JPEG, PNG, atau WebP."
+          data.folder === "documentations" ||
+          data.folder === "activities" ||
+          data.folder === "avatars"
+            ? "Foto hanya mendukung gambar JPEG, PNG, atau WebP."
             : "Tipe file materi tidak didukung. Gunakan PDF, dokumen Office, atau gambar (JPEG/PNG/WebP).",
         path: ["type"],
       });

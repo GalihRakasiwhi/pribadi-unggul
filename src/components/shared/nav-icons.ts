@@ -8,6 +8,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   School,
+  User,
   Users,
   Wallet,
   type LucideIcon,
@@ -26,4 +27,5 @@ export const NAV_ICONS: Record<NavIconKey, LucideIcon> = {
   camera: Camera,
   "clipboard-check": ClipboardCheck,
   "bar-chart": BarChart3,
+  user: User,
 };
