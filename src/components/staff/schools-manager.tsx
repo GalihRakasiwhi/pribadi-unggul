@@ -1,0 +1,507 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Pencil, Plus, Trash2, X } from "lucide-react";
+import {
+  createSchoolAction,
+  deleteSchoolAction,
+  updateSchoolAction,
+} from "@/actions/master.actions";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { EducationLevel, SchoolStatus } from "@/generated/prisma/enums";
+import { schoolSchema } from "@/lib/validations/master";
+
+export interface SchoolItem {
+  id: string;
+  name: string;
+  status: SchoolStatus;
+  level: EducationLevel;
+  address: string | null;
+  maps: string | null;
+  email: string | null;
+  phoneNumber: string | null;
+  website: string | null;
+  linkRef: string | null;
+}
+
+interface SchoolFormState {
+  name: string;
+  status: SchoolStatus;
+  level: EducationLevel;
+  address: string;
+  phoneNumber: string;
+  email: string;
+  website: string;
+  maps: string;
+  linkRef: string;
+}
+
+const EMPTY_FORM: SchoolFormState = {
+  name: "",
+  status: "PUBLIC",
+  level: "SD",
+  address: "",
+  phoneNumber: "",
+  email: "",
+  website: "",
+  maps: "",
+  linkRef: "",
+};
+
+const STATUS_LABELS: Record<SchoolStatus, string> = {
+  PUBLIC: "Negeri",
+  PRIVATE: "Swasta",
+};
+
+interface SchoolsManagerProps {
+  schools: SchoolItem[];
+}
+
+export function SchoolsManager({ schools }: SchoolsManagerProps) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [levelFilter, setLevelFilter] = useState<"ALL" | EducationLevel>("ALL");
+  const [statusFilter, setStatusFilter] = useState<"ALL" | SchoolStatus>("ALL");
+
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [form, setForm] = useState<SchoolFormState>(EMPTY_FORM);
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+
+  const filteredSchools = schools.filter((school) => {
+    const matchesSearch = school.name
+      .toLowerCase()
+      .includes(search.trim().toLowerCase());
+    const matchesLevel =
+      levelFilter === "ALL" || school.level === levelFilter;
+    const matchesStatus =
+      statusFilter === "ALL" || school.status === statusFilter;
+    return matchesSearch && matchesLevel && matchesStatus;
+  });
+
+  function openCreateForm() {
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setError(null);
+    setIsFormOpen(true);
+  }
+
+  function openEditForm(school: SchoolItem) {
+    setEditingId(school.id);
+    setForm({
+      name: school.name,
+      status: school.status,
+      level: school.level,
+      address: school.address ?? "",
+      phoneNumber: school.phoneNumber ?? "",
+      email: school.email ?? "",
+      website: school.website ?? "",
+      maps: school.maps ?? "",
+      linkRef: school.linkRef ?? "",
+    });
+    setError(null);
+    setIsFormOpen(true);
+  }
+
+  function closeForm() {
+    setIsFormOpen(false);
+    setEditingId(null);
+    setForm(EMPTY_FORM);
+    setError(null);
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
+
+    const parsed = schoolSchema.safeParse(form);
+    if (!parsed.success) {
+      setError(parsed.error.issues[0]?.message ?? "Input tidak valid.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      const result = editingId
+        ? await updateSchoolAction(editingId, form)
+        : await createSchoolAction(form);
+
+      if (!result.success) {
+        setError(result.error ?? "Gagal menyimpan data sekolah.");
+        return;
+      }
+
+      closeForm();
+      router.refresh();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  async function handleDelete(id: string) {
+    setError(null);
+    setIsSubmitting(true);
+    try {
+      const result = await deleteSchoolAction(id);
+      if (!result.success) {
+        setError(result.error ?? "Gagal menghapus sekolah.");
+        return;
+      }
+      setConfirmDeleteId(null);
+      router.refresh();
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Master Sekolah</h1>
+          <p className="text-sm text-muted-foreground">
+            Kelola data sekolah asal siswa untuk analisis potensi sekolah.
+          </p>
+        </div>
+
+        <Button type="button" onClick={openCreateForm}>
+          <Plus className="size-4" />
+          Tambah Sekolah
+        </Button>
+      </div>
+
+      {error && !isFormOpen && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {error}
+        </div>
+      )}
+
+      {isFormOpen && (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle>
+                {editingId ? "Edit Sekolah" : "Tambah Sekolah Baru"}
+              </CardTitle>
+              <CardDescription>
+                Lengkapi informasi sekolah di bawah ini.
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={closeForm}
+              aria-label="Tutup form"
+            >
+              <X className="size-4" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+              {error && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {error}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2 sm:col-span-2 lg:col-span-1">
+                  <Label htmlFor="school-name">Nama Sekolah *</Label>
+                  <Input
+                    id="school-name"
+                    value={form.name}
+                    onChange={(e) => setForm({ ...form, name: e.target.value })}
+                    placeholder="Contoh: SDN 1 Contoh"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="school-status">Status *</Label>
+                  <select
+                    id="school-status"
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        status: e.target.value as SchoolStatus,
+                      })
+                    }
+                    disabled={isSubmitting}
+                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <option value="PUBLIC">Negeri (PUBLIC)</option>
+                    <option value="PRIVATE">Swasta (PRIVATE)</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="school-level">Jenjang *</Label>
+                  <select
+                    id="school-level"
+                    value={form.level}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        level: e.target.value as EducationLevel,
+                      })
+                    }
+                    disabled={isSubmitting}
+                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    <option value="SD">SD</option>
+                    <option value="SMP">SMP</option>
+                    <option value="SMA">SMA</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2 sm:col-span-2">
+                  <Label htmlFor="school-address">Alamat</Label>
+                  <Input
+                    id="school-address"
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm({ ...form, address: e.target.value })
+                    }
+                    placeholder="Alamat lengkap sekolah"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="school-phone">Nomor Telepon</Label>
+                  <Input
+                    id="school-phone"
+                    value={form.phoneNumber}
+                    onChange={(e) =>
+                      setForm({ ...form, phoneNumber: e.target.value })
+                    }
+                    placeholder="021-xxxxxxx / 08xxx"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="school-email">Email</Label>
+                  <Input
+                    id="school-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
+                    placeholder="info@sekolah.sch.id"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="school-website">Website</Label>
+                  <Input
+                    id="school-website"
+                    type="url"
+                    value={form.website}
+                    onChange={(e) =>
+                      setForm({ ...form, website: e.target.value })
+                    }
+                    placeholder="https://sekolah.sch.id"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="school-maps">Google Maps</Label>
+                  <Input
+                    id="school-maps"
+                    value={form.maps}
+                    onChange={(e) => setForm({ ...form, maps: e.target.value })}
+                    placeholder="Link atau koordinat Google Maps"
+                    disabled={isSubmitting}
+                  />
+                </div>
+
+                <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="school-linkref">Link Referensi</Label>
+                  <Input
+                    id="school-linkref"
+                    type="url"
+                    value={form.linkRef}
+                    onChange={(e) =>
+                      setForm({ ...form, linkRef: e.target.value })
+                    }
+                    placeholder="https://referensi.data.kemdikbud.go.id/..."
+                    disabled={isSubmitting}
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={closeForm}
+                  disabled={isSubmitting}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isSubmitting}>
+                  {isSubmitting
+                    ? "Menyimpan..."
+                    : editingId
+                      ? "Simpan Perubahan"
+                      : "Simpan Sekolah"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Daftar Sekolah ({filteredSchools.length})</CardTitle>
+              <CardDescription>
+                Filter berdasarkan nama, jenjang, atau status sekolah.
+              </CardDescription>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama sekolah..."
+                className="w-full sm:w-52"
+              />
+              <select
+                value={levelFilter}
+                onChange={(e) =>
+                  setLevelFilter(e.target.value as "ALL" | EducationLevel)
+                }
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                aria-label="Filter jenjang"
+              >
+                <option value="ALL">Semua Jenjang</option>
+                <option value="SD">SD</option>
+                <option value="SMP">SMP</option>
+                <option value="SMA">SMA</option>
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(e.target.value as "ALL" | SchoolStatus)
+                }
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                aria-label="Filter status"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="PUBLIC">Negeri</option>
+                <option value="PRIVATE">Swasta</option>
+              </select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {filteredSchools.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Belum ada data sekolah yang sesuai.
+            </p>
+          ) : (
+            <div className="divide-y">
+              {filteredSchools.map((school) => (
+                <div
+                  key={school.id}
+                  className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
+                >
+                  <div className="space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <p className="font-medium">{school.name}</p>
+                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                        {school.level}
+                      </span>
+                      <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                        {STATUS_LABELS[school.status]}
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {[school.address, school.phoneNumber, school.email]
+                        .filter(Boolean)
+                        .join(" · ") || "Belum ada detail alamat/kontak."}
+                    </p>
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditForm(school)}
+                      disabled={isSubmitting}
+                    >
+                      <Pencil className="size-3.5" />
+                      Edit
+                    </Button>
+
+                    {confirmDeleteId === school.id ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDelete(school.id)}
+                          disabled={isSubmitting}
+                        >
+                          Ya, Hapus
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmDeleteId(null)}
+                          disabled={isSubmitting}
+                        >
+                          Batal
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setConfirmDeleteId(school.id)}
+                        disabled={isSubmitting}
+                      >
+                        <Trash2 className="size-3.5" />
+                        Hapus
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
