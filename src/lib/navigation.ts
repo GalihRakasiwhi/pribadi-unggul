@@ -86,6 +86,13 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     description: "Unggah dan arsip dokumentasi kegiatan bimbel.",
     enabled: true,
   },
+  {
+    label: "Profil Saya",
+    href: "/staff/profile",
+    icon: "user",
+    description: "Perbarui data pribadi, jabatan staff, dan foto profil.",
+    enabled: true,
+  },
 ];
 
 const TEACHER_NAV_ITEMS: NavItem[] = [
@@ -108,6 +115,13 @@ const TEACHER_NAV_ITEMS: NavItem[] = [
     href: "/teacher/payroll",
     icon: "wallet",
     description: "Pantau estimasi dan riwayat upah sesi terlaksana.",
+    enabled: true,
+  },
+  {
+    label: "Profil Saya",
+    href: "/teacher/profile",
+    icon: "user",
+    description: "Perbarui data pribadi, bio pengajar, dan foto profil.",
     enabled: true,
   },
 ];
