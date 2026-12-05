@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { educationLevelEnum } from "@/lib/validations/master";
 
 function emptyToNull(value: unknown): string | null {
   if (typeof value !== "string") {
@@ -26,3 +27,15 @@ export const studentSelfProfileSchema = z.object({
 });
 
 export type StudentSelfProfileInput = z.input<typeof studentSelfProfileSchema>;
+
+export const studentAcademicHistorySchema = z.object({
+  schoolId: z.string().trim().min(1, "Sekolah wajib dipilih."),
+  level: educationLevelEnum,
+  className: z.string().trim().min(1, "Nama kelas wajib diisi."),
+  academicYear: z.string().trim().min(1, "Tahun ajaran wajib diisi."),
+  isCurrent: z.boolean().default(true),
+});
+
+export type StudentAcademicHistoryInput = z.input<
+  typeof studentAcademicHistorySchema
+>;
