@@ -28,7 +28,8 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/lib/validations/master.ts` — Skema Zod untuk master akademik (`schoolSchema`, `subjectSchema`, `gradeLevelSchema`, `sessionTimeSchema`).
 - `src/lib/validations/teacher.ts` — Skema Zod untuk akun/profil guru (`createTeacherSchema`, `updateTeacherSchema`) dan tarif (`teacherRateSchema`).
 - `src/lib/validations/student.ts` — Skema Zod untuk akun/profil siswa (`createStudentSchema`, `updateStudentSchema`) dan riwayat sekolah (`academicHistorySchema`).
-- `src/lib/validations/storage.ts` — Skema Zod & aturan ukuran/MIME type per folder (`materials`, `documentations`, `activities`).
+- `src/lib/validations/storage.ts` — Skema Zod & aturan ukuran/MIME type per folder (`materials`, `documentations`, `activities`, `avatars`).
+- `src/lib/validations/student-profile.ts` — Skema Zod mandiri siswa untuk pembaruan profil (`studentSelfProfileSchema`) dan riwayat sekolah (`studentAcademicHistorySchema`).
 - `src/lib/validations/schedule.ts` — Skema Zod untuk penyusunan jadwal dinamis (`scheduleSchema`).
 - `src/lib/validations/documentation.ts` — Skema Zod metadata kegiatan (`documentationSchema`) dan validasi multi-file (`validateDocumentationFiles`).
 - `src/lib/validations/attendance.ts` — Skema Zod untuk absensi siswa (`saveAttendanceSchema`) dan laporan materi/status sesi (`updateSessionReportSchema`).
@@ -52,6 +53,7 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/actions/schedule.actions.ts` — CRUD jadwal dinamis (`createScheduleAction`, `updateScheduleAction`, `deleteScheduleAction`) dengan cek bentrok guru dan sinkronisasi selektif `ScheduleStudent`.
 - `src/actions/documentation.actions.ts` — Upload multi-foto kegiatan (`createDocumentationAction`, `addDocumentationImagesAction`) serta hapus per foto / per kegiatan (`deleteDocumentationImageAction`, `deleteDocumentationAction`) via `src/lib/storage.ts`.
 - `src/actions/attendance.actions.ts` — Pencatatan absensi per siswa (`saveAttendanceAction`) dan pembaruan ringkasan materi, upload/hapus file materi, serta status sesi terlaksana (`updateSessionReportAction`) dengan proteksi `TEACHER` + anti-IDOR.
+- `src/actions/student-profile.actions.ts` — Pembaruan profil mandiri siswa (`updateStudentSelfProfileAction`, mengunci `identifier` & `monthlyTarget`) serta pengelolaan riwayat sekolah (`createStudentSelfAcademicHistoryAction`, `updateStudentSelfAcademicHistoryAction`, `setCurrentAcademicHistoryAction`).
 
 ---
 
@@ -72,7 +74,10 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/app/(dashboard)/teacher/layout.tsx` & `page.tsx` — Area khusus `TEACHER`, menampilkan ringkasan dan pintasan modul guru.
   - `src/app/(dashboard)/teacher/schedules/page.tsx` — Daftar Jadwal Mengajar Guru, Pencatatan Absensi, Ringkasan/Upload Materi, & Status Sesi.
   - `src/app/(dashboard)/teacher/payroll/page.tsx` — Rekap & Riwayat Upah Guru yang Sedang Login.
-- `src/app/(dashboard)/student/layout.tsx` & `page.tsx` — Area khusus `STUDENT`, menampilkan ringkasan (termasuk target 16 sesi/bulan) dan pintasan modul siswa.
+- `src/app/(dashboard)/student/layout.tsx` & `page.tsx` — Area khusus `STUDENT`, menampilkan ringkasan progres sesi bulanan, kehadiran, dan materi tersedia.
+  - `src/app/(dashboard)/student/schedules/page.tsx` — Jadwal Belajar, Progres Kuota Bulanan, Riwayat Kehadiran, & Akses Materi.
+  - `src/app/(dashboard)/student/academic-history/page.tsx` — Riwayat Sekolah & Kelas Siswa (`StudentAcademicHistory`).
+  - `src/app/(dashboard)/student/profile/page.tsx` — Pembaruan Profil Mandiri Siswa & Foto Profil.
 
 *(Catatan: layout dan halaman yang memeriksa sesi memakai `export const instant = false` agar kompatibel dengan `cacheComponents: true` di Next.js 16.)*
 
@@ -88,6 +93,7 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/components/shared/payroll-filter-bar.tsx` & `teacher-payroll-view.tsx` — Komponen filter (tahun/bulan/guru) dan tampilan rincian rekap upah yang dipakai bersama oleh `/teacher/payroll` dan `/staff/payroll`.
 - `src/components/staff/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul staff: `schools-manager.tsx`, `academics-manager.tsx`, `session-times-manager.tsx`, `teachers-manager.tsx`, `students-manager.tsx`, `schedules-manager.tsx`, dan `documentations-manager.tsx`.
 - `src/components/teacher/teacher-schedules-manager.tsx` — Komponen interaktif jadwal guru untuk mencatat absensi per siswa, ringkasan materi, lampiran materi, dan status `isCompleted`.
+- `src/components/student/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul siswa: `student-profile-form.tsx`, `student-academic-history-manager.tsx`, dan `student-schedules-view.tsx`.
 
 ---
 
@@ -189,3 +195,29 @@ Otorisasi ditegakkan pada **dua lapis terpisah**:
    - Baik `saveAttendanceAction` maupun `updateSessionReportAction` wajib memanggil `await requireRole(["TEACHER"])`, mencari `TeacherProfile` milik `user.id`, lalu memverifikasi **`schedule.teacherId === teacherProfile.id`** sebelum menulis ke database—sehingga guru A tidak mungkin memodifikasi absensi, materi, atau status sesi milik guru B.
    - Pada `saveAttendanceAction`, pembaruan `ScheduleStudent` dijalankan dalam `prisma.$transaction` dengan filter ganda `where: { id: item.scheduleStudentId, scheduleId }` agar ID kehadiran dari jadwal lain tidak bisa disisipkan.
    - Pada `updateSessionReportAction`, file materi baru diunggah via `uploadFile(file, "materials")`; jika mengganti/menghapus lampiran, file lama (`materialPublicId`) dibersihkan lewat `deleteFile()`, dan jika simpan DB gagal setelah upload, file baru otomatis dibersihkan agar tidak menumpuk di Cloudinary.
+
+---
+
+## 10. Alur Transaksi `isCurrent` pada `StudentAcademicHistory` & Filter Relasi `ScheduleStudent` → `Schedule`
+
+### A. Alur Transaksi `isCurrent` pada `StudentAcademicHistory`
+Untuk menjaga agar histori asal sekolah siswa tidak pernah tertimpa (berguna bagi analisis sekolah potensial) sekaligus memastikan hanya ada **satu** sekolah/kelas aktif per siswa, seluruh mutasi di `src/actions/student-profile.actions.ts` (maupun `addAcademicHistoryAction` di `src/actions/student.actions.ts`) dijalankan secara atomik dalam `prisma.$transaction`:
+1. **Verifikasi RBAC & Anti-IDOR:**
+   - Setiap action siswa memanggil `const user = await requireRole(["STUDENT"])` dan mengambil `StudentProfile` berdasarkan `userId: user.id`.
+   - Pada operasi update (`updateStudentSelfAcademicHistoryAction` & `setCurrentAcademicHistoryAction`), sistem terlebih dahulu memverifikasi `existing.studentId === studentProfile.id` agar siswa tidak dapat mengubah riwayat milik siswa lain.
+2. **Penonaktifan Riwayat Lama + Penetapan Riwayat Aktif (Atomik):**
+   - **Saat menambah riwayat baru (`createStudentSelfAcademicHistoryAction`):** Jika `data.isCurrent === true`, transaksi terlebih dahulu menjalankan `tx.studentAcademicHistory.updateMany({ where: { studentId, isCurrent: true }, data: { isCurrent: false } })`, lalu `tx.studentAcademicHistory.create(...)` dengan `isCurrent: true`.
+   - **Saat mengedit atau menandai aktif (`updateStudentSelfAcademicHistoryAction` / `setCurrentAcademicHistoryAction`):** Jika target ditetapkan `isCurrent = true`, transaksi menonaktifkan riwayat aktif lain milik siswa yang sama (`where: { studentId, isCurrent: true, id: { not: historyId } }`), lalu memperbarui entri target menjadi `isCurrent: true`.
+   - Karena dibungkus `prisma.$transaction`, jika langkah kedua gagal maka perubahan `isCurrent = false` pada riwayat lama otomatis di-rollback sehingga tidak pernah terjadi kondisi data inkonsisten atau 2 entri aktif bersamaan.
+
+### B. Alur Filter Relasi `ScheduleStudent` → `Schedule` (Dashboard & Jadwal Siswa)
+1. **Query Rentang Bulan pada Relasi Bersarang (`src/app/(dashboard)/student/schedules/page.tsx`):**
+   - Parameter `?month=YYYY-MM` (default bulan berjalan) dikonversi menjadi rentang UTC `[monthStart, monthEnd)`.
+   - Query `prisma.scheduleStudent.findMany` menyaring langsung pada **dua kondisi sekaligus**:
+     - `studentId: studentProfile.id` (memastikan siswa hanya melihat jadwal miliknya sendiri).
+     - `schedule: { sessionDate: { gte: monthStart, lt: monthEnd } }` (filter relasi ke tabel induk `Schedule` untuk bulan terpilih).
+   - Data diurutkan lintas relasi dengan `orderBy: [{ schedule: { sessionDate: "desc" } }, { schedule: { sessionTime: { startTime: "asc" } } }]` dan menarik `sessionTime`, `subject`, `gradeLevel`, `teacher.user.fullName`, `topicSummary`, `materialUrl`, `materialName`, serta `isCompleted` dalam satu query efisien.
+2. **Perhitungan Progres Kuota & Statistik Overview (`src/app/(dashboard)/student/page.tsx` & `student-schedules-view.tsx`):**
+   - Total pertemuan pada bulan terpilih (`entries.length`) dibandingkan dengan `studentProfile.monthlyTarget` (bawaan `16` sesi/bulan, bersifat fleksibel kurang atau lebih) untuk menampilkan progress bar dan status kuota.
+   - Di overview `/student`, tiga query `prisma.scheduleStudent.count` dijalankan paralel (`Promise.all`) menggunakan filter relasi `schedule.sessionDate` bulan berjalan—masing-masing untuk total sesi bulan ini, jumlah berstatus `HADIR`, dan jumlah sesi yang sudah memiliki `schedule.materialUrl: { not: null }`.
+   - Di client (`student-schedules-view.tsx`), siswa dapat menyaring lebih lanjut daftar pertemuan secara lokal (`useState`) berdasarkan kata kunci mapel/guru/materi, status `HADIR`/`IZIN`/`SAKIT`/`ALPA`, serta opsi hanya sesi yang memiliki file materi.
