@@ -1,0 +1,741 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { Plus, Power, Shield, Trash2, X } from "lucide-react";
+import {
+  createStaffUserAction,
+  deleteStaffUserAction,
+  toggleStaffUserStatusAction,
+  updateUserRolesAction,
+} from "@/actions/admin-user.actions";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import type { Gender, Role } from "@/generated/prisma/enums";
+import { ROLE_LABELS } from "@/lib/role-routes";
+import {
+  createStaffUserSchema,
+  updateUserRolesSchema,
+} from "@/lib/validations/admin-user";
+
+export interface AdminUserListItem {
+  id: string;
+  identifier: string;
+  email: string | null;
+  username: string | null;
+  fullName: string;
+  gender: Gender;
+  phone: string | null;
+  roles: Role[];
+  isActive: boolean;
+  position: string | null;
+  historicalCount: number;
+}
+
+const ALL_ROLES: Role[] = ["STAFF", "ADMIN", "TEACHER", "STUDENT"];
+
+interface CreateUserFormState {
+  identifier: string;
+  fullName: string;
+  gender: Gender;
+  password: string;
+  email: string;
+  username: string;
+  phone: string;
+  address: string;
+  position: string;
+  notes: string;
+  roles: Role[];
+}
+
+const EMPTY_CREATE_FORM: CreateUserFormState = {
+  identifier: "",
+  fullName: "",
+  gender: "MALE",
+  password: "",
+  email: "",
+  username: "",
+  phone: "",
+  address: "",
+  position: "",
+  notes: "",
+  roles: ["STAFF"],
+};
+
+interface AdminUsersManagerProps {
+  currentAdminId: string;
+  users: AdminUserListItem[];
+}
+
+export function AdminUsersManager({
+  currentAdminId,
+  users,
+}: AdminUsersManagerProps) {
+  const router = useRouter();
+  const [search, setSearch] = useState("");
+  const [roleFilter, setRoleFilter] = useState<"ALL" | Role>("ALL");
+  const [statusFilter, setStatusFilter] = useState<
+    "ALL" | "ACTIVE" | "INACTIVE"
+  >("ALL");
+
+  // Form Tambah User/Staff
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [form, setForm] = useState<CreateUserFormState>(EMPTY_CREATE_FORM);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
+
+  // Inline Ubah Role & Konfirmasi Hapus
+  const [editingRolesUserId, setEditingRolesUserId] = useState<string | null>(
+    null
+  );
+  const [draftRoles, setDraftRoles] = useState<Role[]>([]);
+  const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(
+    null
+  );
+
+  const filteredUsers = users.filter((u) => {
+    const matchesRole = roleFilter === "ALL" || u.roles.includes(roleFilter);
+    const matchesStatus =
+      statusFilter === "ALL" ||
+      (statusFilter === "ACTIVE" && u.isActive) ||
+      (statusFilter === "INACTIVE" && !u.isActive);
+
+    const q = search.trim().toLowerCase();
+    if (!q) {
+      return matchesRole && matchesStatus;
+    }
+
+    const matchesText =
+      u.fullName.toLowerCase().includes(q) ||
+      u.identifier.toLowerCase().includes(q) ||
+      (u.email?.toLowerCase().includes(q) ?? false);
+
+    return matchesRole && matchesStatus && matchesText;
+  });
+
+  function toggleRoleInList(list: Role[], role: Role): Role[] {
+    return list.includes(role)
+      ? list.filter((r) => r !== role)
+      : [...list, role];
+  }
+
+  async function handleCreateSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const parsed = createStaffUserSchema.safeParse(form);
+    if (!parsed.success) {
+      setErrorMsg(
+        parsed.error.issues[0]?.message ?? "Input akun tidak valid."
+      );
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = await createStaffUserAction(form);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal membuat akun baru.");
+        return;
+      }
+
+      setForm(EMPTY_CREATE_FORM);
+      setIsCreateOpen(false);
+      setSuccessMsg("Akun pengguna baru berhasil dibuat.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleSaveRoles(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const parsed = updateUserRolesSchema.safeParse({
+      userId,
+      roles: draftRoles,
+    });
+
+    if (!parsed.success) {
+      setErrorMsg(parsed.error.issues[0]?.message ?? "Pilihan role tidak valid.");
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = await updateUserRolesAction(parsed.data);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal memperbarui role.");
+        return;
+      }
+
+      setEditingRolesUserId(null);
+      setSuccessMsg("Role akun berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleToggleStatus(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await toggleStaffUserStatusAction(userId);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal mengubah status akun.");
+        return;
+      }
+      setSuccessMsg("Status akun berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleDeleteUser(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await deleteStaffUserAction(userId);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal menghapus akun.");
+        setConfirmDeleteUserId(null);
+        return;
+      }
+      setConfirmDeleteUserId(null);
+      setSuccessMsg("Akun berhasil dihapus permanen.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">
+            Kelola Staff &amp; Role Pengguna
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            Khusus ADMIN: tambah akun Staff/multi-role, ubah hak akses role,
+            nonaktifkan, atau hapus akun yang belum memiliki riwayat data.
+          </p>
+        </div>
+
+        <Button
+          type="button"
+          onClick={() => {
+            setForm(EMPTY_CREATE_FORM);
+            setErrorMsg(null);
+            setSuccessMsg(null);
+            setIsCreateOpen(true);
+          }}
+        >
+          <Plus className="size-4" />
+          Tambah Staff / User
+        </Button>
+      </div>
+
+      {errorMsg && !isCreateOpen && (
+        <div
+          role="alert"
+          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+        >
+          {errorMsg}
+        </div>
+      )}
+
+      {successMsg && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+        >
+          {successMsg}
+        </div>
+      )}
+
+      {isCreateOpen && (
+        <Card>
+          <CardHeader className="flex flex-row items-start justify-between gap-4">
+            <div>
+              <CardTitle>Tambah Akun Staff / User Baru</CardTitle>
+              <CardDescription>
+                Pilih role secara eksplisit (misalnya Staff saja, atau multi-role
+                Staff + Guru).
+              </CardDescription>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              onClick={() => {
+                setIsCreateOpen(false);
+                setErrorMsg(null);
+              }}
+              aria-label="Tutup form tambah user"
+            >
+              <X className="size-4" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreateSubmit} className="space-y-5" noValidate>
+              {errorMsg && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                >
+                  {errorMsg}
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-identifier">Identifier *</Label>
+                  <Input
+                    id="admin-user-identifier"
+                    value={form.identifier}
+                    onChange={(e) =>
+                      setForm({ ...form, identifier: e.target.value })
+                    }
+                    placeholder="Contoh: STAFF-001"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-fullname">Nama Lengkap *</Label>
+                  <Input
+                    id="admin-user-fullname"
+                    value={form.fullName}
+                    onChange={(e) =>
+                      setForm({ ...form, fullName: e.target.value })
+                    }
+                    placeholder="Nama lengkap"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-gender">Jenis Kelamin *</Label>
+                  <select
+                    id="admin-user-gender"
+                    value={form.gender}
+                    onChange={(e) =>
+                      setForm({ ...form, gender: e.target.value as Gender })
+                    }
+                    disabled={isBusy}
+                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                  >
+                    <option value="MALE">Laki-laki</option>
+                    <option value="FEMALE">Perempuan</option>
+                  </select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-password">Password Awal *</Label>
+                  <Input
+                    id="admin-user-password"
+                    type="password"
+                    value={form.password}
+                    onChange={(e) =>
+                      setForm({ ...form, password: e.target.value })
+                    }
+                    placeholder="Minimal 6 karakter"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-email">Email (Opsional)</Label>
+                  <Input
+                    id="admin-user-email"
+                    type="email"
+                    value={form.email}
+                    onChange={(e) =>
+                      setForm({ ...form, email: e.target.value })
+                    }
+                    placeholder="staff@pribadiunggul.id"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-username">
+                    Username (Opsional)
+                  </Label>
+                  <Input
+                    id="admin-user-username"
+                    value={form.username}
+                    onChange={(e) =>
+                      setForm({ ...form, username: e.target.value })
+                    }
+                    placeholder="Username login"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-phone">Nomor HP</Label>
+                  <Input
+                    id="admin-user-phone"
+                    value={form.phone}
+                    onChange={(e) =>
+                      setForm({ ...form, phone: e.target.value })
+                    }
+                    placeholder="08xxxxxxxxxx"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-position">
+                    Jabatan Staff (Opsional)
+                  </Label>
+                  <Input
+                    id="admin-user-position"
+                    value={form.position}
+                    onChange={(e) =>
+                      setForm({ ...form, position: e.target.value })
+                    }
+                    placeholder="Contoh: Admin Operasional"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="admin-user-notes">Catatan Staff</Label>
+                  <Input
+                    id="admin-user-notes"
+                    value={form.notes}
+                    onChange={(e) =>
+                      setForm({ ...form, notes: e.target.value })
+                    }
+                    placeholder="Catatan singkat"
+                    disabled={isBusy}
+                  />
+                </div>
+
+                <div className="space-y-2 sm:col-span-2 lg:col-span-3">
+                  <Label htmlFor="admin-user-address">Alamat</Label>
+                  <Input
+                    id="admin-user-address"
+                    value={form.address}
+                    onChange={(e) =>
+                      setForm({ ...form, address: e.target.value })
+                    }
+                    placeholder="Alamat tempat tinggal"
+                    disabled={isBusy}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 rounded-lg border p-3">
+                <p className="text-sm font-medium">
+                  Pilih Role Akun (Minimal 1) *
+                </p>
+                <div className="flex flex-wrap gap-4">
+                  {ALL_ROLES.map((role) => (
+                    <label
+                      key={role}
+                      className="flex cursor-pointer items-center gap-2 text-sm"
+                    >
+                      <input
+                        type="checkbox"
+                        checked={form.roles.includes(role)}
+                        onChange={() =>
+                          setForm({
+                            ...form,
+                            roles: toggleRoleInList(form.roles, role),
+                          })
+                        }
+                        disabled={isBusy}
+                        className="size-4 rounded border-input"
+                      />
+                      <span>{ROLE_LABELS[role]}</span>
+                    </label>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsCreateOpen(false)}
+                  disabled={isBusy}
+                >
+                  Batal
+                </Button>
+                <Button type="submit" disabled={isBusy}>
+                  {isBusy ? "Menyimpan..." : "Simpan Akun"}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <Card>
+        <CardHeader>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <CardTitle>Daftar Pengguna ({filteredUsers.length})</CardTitle>
+              <CardDescription>
+                Filter berdasarkan role atau status akun.
+              </CardDescription>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Cari nama, ID, atau email..."
+                className="w-full sm:w-52"
+              />
+              <select
+                value={roleFilter}
+                onChange={(e) =>
+                  setRoleFilter(e.target.value as "ALL" | Role)
+                }
+                aria-label="Filter role"
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+              >
+                <option value="ALL">Semua Role</option>
+                {ALL_ROLES.map((role) => (
+                  <option key={role} value={role}>
+                    {ROLE_LABELS[role]}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={statusFilter}
+                onChange={(e) =>
+                  setStatusFilter(
+                    e.target.value as "ALL" | "ACTIVE" | "INACTIVE"
+                  )
+                }
+                aria-label="Filter status akun"
+                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+              >
+                <option value="ALL">Semua Status</option>
+                <option value="ACTIVE">Aktif</option>
+                <option value="INACTIVE">Nonaktif</option>
+              </select>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {filteredUsers.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              Tidak ada pengguna yang sesuai.
+            </p>
+          ) : (
+            <div className="divide-y">
+              {filteredUsers.map((u) => {
+                const isSelf = u.id === currentAdminId;
+                const isEditingRoles = editingRolesUserId === u.id;
+                const isConfirmingDelete = confirmDeleteUserId === u.id;
+
+                return (
+                  <div key={u.id} className="space-y-3 py-3.5">
+                    <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium">
+                            {u.fullName}
+                            {isSelf && (
+                              <span className="ml-1.5 text-xs text-muted-foreground">
+                                (Anda)
+                              </span>
+                            )}
+                          </p>
+                          <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                            {u.identifier}
+                          </span>
+                          <span
+                            className={`rounded px-2 py-0.5 text-xs font-medium ${
+                              u.isActive
+                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
+                                : "bg-destructive/15 text-destructive"
+                            }`}
+                          >
+                            {u.isActive ? "Aktif" : "Nonaktif"}
+                          </span>
+                          {u.roles.map((role) => (
+                            <span
+                              key={role}
+                              className="rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                            >
+                              {ROLE_LABELS[role]}
+                            </span>
+                          ))}
+                        </div>
+
+                        <p className="text-xs text-muted-foreground">
+                          {[
+                            u.position,
+                            u.email,
+                            u.username ? `@${u.username}` : null,
+                            u.phone,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ") || "Tanpa detail tambahan"}
+                        </p>
+
+                        <p className="text-xs text-muted-foreground">
+                          {u.historicalCount > 0
+                            ? `Memiliki ${u.historicalCount} riwayat data operasional (gunakan Nonaktifkan untuk menjaga histori)`
+                            : "Belum memiliki riwayat data operasional"}
+                        </p>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (isEditingRoles) {
+                              setEditingRolesUserId(null);
+                            } else {
+                              setEditingRolesUserId(u.id);
+                              setDraftRoles(u.roles);
+                              setErrorMsg(null);
+                              setSuccessMsg(null);
+                            }
+                          }}
+                          disabled={isBusy}
+                        >
+                          <Shield className="size-3.5" />
+                          Ubah Role
+                        </Button>
+
+                        {!isSelf && (
+                          <>
+                            <Button
+                              type="button"
+                              variant={u.isActive ? "secondary" : "outline"}
+                              size="sm"
+                              onClick={() => handleToggleStatus(u.id)}
+                              disabled={isBusy}
+                            >
+                              <Power className="size-3.5" />
+                              {u.isActive ? "Nonaktifkan" : "Aktifkan"}
+                            </Button>
+
+                            {isConfirmingDelete ? (
+                              <div className="flex items-center gap-1">
+                                <Button
+                                  type="button"
+                                  variant="destructive"
+                                  size="sm"
+                                  onClick={() => handleDeleteUser(u.id)}
+                                  disabled={isBusy}
+                                >
+                                  Ya, Hapus
+                                </Button>
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => setConfirmDeleteUserId(null)}
+                                  disabled={isBusy}
+                                >
+                                  Batal
+                                </Button>
+                              </div>
+                            ) : (
+                              <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={() => setConfirmDeleteUserId(u.id)}
+                                disabled={isBusy || u.historicalCount > 0}
+                                title={
+                                  u.historicalCount > 0
+                                    ? "Akun terikat riwayat data; gunakan Nonaktifkan"
+                                    : "Hapus akun permanen"
+                                }
+                              >
+                                <Trash2 className="size-3.5" />
+                                Hapus
+                              </Button>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+
+                    {isEditingRoles && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">
+                        <div className="flex flex-wrap items-center gap-4">
+                          <span className="text-xs font-medium text-muted-foreground">
+                            Pilih Role:
+                          </span>
+                          {ALL_ROLES.map((role) => (
+                            <label
+                              key={role}
+                              className="flex cursor-pointer items-center gap-1.5 text-sm"
+                            >
+                              <input
+                                type="checkbox"
+                                checked={draftRoles.includes(role)}
+                                onChange={() =>
+                                  setDraftRoles((prev) =>
+                                    toggleRoleInList(prev, role)
+                                  )
+                                }
+                                disabled={isBusy}
+                                className="size-4 rounded border-input"
+                              />
+                              <span>{ROLE_LABELS[role]}</span>
+                            </label>
+                          ))}
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => setEditingRolesUserId(null)}
+                            disabled={isBusy}
+                          >
+                            Batal
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            onClick={() => handleSaveRoles(u.id)}
+                            disabled={isBusy}
+                          >
+                            Simpan Role
+                          </Button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
