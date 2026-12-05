@@ -19,6 +19,11 @@ enum Role {
   STUDENT
 }
 
+enum Gender {
+  MALE
+  FEMALE
+}
+
 enum EducationLevel {
   SD
   SMP
@@ -45,6 +50,7 @@ model User {
   passwordHash String
   image        String?
   fullName     String
+  gender       Gender   @default(MALE)
   phone        String?
   address      String?
   roles        Role[] // Mendukung multi-role, misal [TEACHER, STAFF]

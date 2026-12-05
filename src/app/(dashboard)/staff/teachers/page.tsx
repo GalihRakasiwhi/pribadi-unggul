@@ -20,6 +20,7 @@ export default async function StaffTeachersPage() {
             email: true,
             username: true,
             fullName: true,
+            gender: true,
             phone: true,
             address: true,
             roles: true,

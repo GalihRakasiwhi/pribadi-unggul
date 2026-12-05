@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -11,10 +12,18 @@ import type { AuthUser } from "@/lib/auth";
 import { getNavItemsByRole } from "@/lib/navigation";
 import { ROLE_LABELS } from "@/lib/role-routes";
 
+export interface StatBreakdownItem {
+  label: string;
+  value: number;
+}
+
 export interface OverviewStat {
   label: string;
   value: number | string;
   helper?: string;
+  breakdown?: StatBreakdownItem[];
+  href?: string;
+  enabled?: boolean;
 }
 
 interface RoleOverviewProps {
@@ -52,21 +61,69 @@ export function RoleOverview({
           aria-label="Statistik Ringkas"
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4"
         >
-          {stats.map((stat) => (
-            <Card key={stat.label}>
-              <CardHeader className="pb-2">
-                <CardDescription>{stat.label}</CardDescription>
-                <CardTitle className="text-2xl font-bold">
-                  {stat.value}
-                </CardTitle>
-              </CardHeader>
-              {stat.helper && (
-                <CardContent>
-                  <p className="text-xs text-muted-foreground">{stat.helper}</p>
-                </CardContent>
-              )}
-            </Card>
-          ))}
+          {stats.map((stat) => {
+            const isClickable = Boolean(stat.href) && stat.enabled !== false;
+
+            const card = (
+              <Card
+                className={`h-full transition-colors ${
+                  isClickable
+                    ? "hover:border-foreground/25 hover:bg-muted/30"
+                    : ""
+                }`}
+              >
+                <CardHeader className="pb-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <CardDescription>{stat.label}</CardDescription>
+                    {isClickable ? (
+                      <ArrowRight className="size-3.5 text-muted-foreground" />
+                    ) : stat.href && stat.enabled === false ? (
+                      <span className="rounded bg-muted px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground">
+                        Segera
+                      </span>
+                    ) : null}
+                  </div>
+                  <CardTitle className="text-2xl font-bold">
+                    {stat.value}
+                  </CardTitle>
+                </CardHeader>
+                {(stat.breakdown?.length || stat.helper) && (
+                  <CardContent className="space-y-1.5">
+                    {stat.breakdown && stat.breakdown.length > 0 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {stat.breakdown.map((item) => (
+                          <span
+                            key={item.label}
+                            className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground"
+                          >
+                            {item.label}:{" "}
+                            <span className="font-medium text-foreground">
+                              {item.value}
+                            </span>
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                    {stat.helper && (
+                      <p className="text-xs text-muted-foreground">
+                        {stat.helper}
+                      </p>
+                    )}
+                  </CardContent>
+                )}
+              </Card>
+            );
+
+            if (isClickable && stat.href) {
+              return (
+                <Link key={stat.label} href={stat.href} className="block">
+                  {card}
+                </Link>
+              );
+            }
+
+            return <div key={stat.label}>{card}</div>;
+          })}
         </section>
       )}
 

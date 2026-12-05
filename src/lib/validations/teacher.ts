@@ -27,6 +27,7 @@ const optionalPasswordSchema = z.preprocess(
 const baseTeacherFields = {
   identifier: z.string().trim().min(1, "Identifier / kode guru wajib diisi."),
   fullName: z.string().trim().min(1, "Nama lengkap wajib diisi."),
+  gender: z.enum(["MALE", "FEMALE"]).default("MALE"),
   email: optionalEmailSchema,
   username: optionalTextSchema,
   phone: optionalTextSchema,
