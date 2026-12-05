@@ -24,5 +24,10 @@ export default async function StaffProfilePage() {
     );
   }
 
-  return <StaffTeacherProfileForm profile={profile} />;
+  return (
+    <StaffTeacherProfileForm
+      profile={profile}
+      canEditIdentifier={user.roles.includes("ADMIN")}
+    />
+  );
 }

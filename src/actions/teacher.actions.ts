@@ -137,7 +137,7 @@ export async function updateTeacherAction(
   input: UpdateTeacherInput
 ): Promise<TeacherActionResult> {
   try {
-    await requireRole(["ADMIN", "STAFF"]);
+    const actor = await requireRole(["ADMIN", "STAFF"]);
     const parsed = updateTeacherSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -160,6 +160,14 @@ export async function updateTeacherAction(
     }
 
     const data = parsed.data;
+    const isAdmin = actor.roles.includes("ADMIN");
+    if (data.identifier !== existing.user.identifier && !isAdmin) {
+      return {
+        success: false,
+        error: "Hanya ADMIN yang dapat mengubah identifier guru.",
+      };
+    }
+
     const nextPasswordHash = data.password
       ? await hashPassword(data.password)
       : undefined;
@@ -177,7 +185,7 @@ export async function updateTeacherAction(
       await tx.user.update({
         where: { id: existing.userId },
         data: {
-          identifier: data.identifier,
+          ...(isAdmin ? { identifier: data.identifier } : {}),
           email: data.email,
           username: data.username,
           fullName: data.fullName,

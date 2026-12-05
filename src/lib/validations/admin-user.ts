@@ -47,3 +47,16 @@ export const updateUserRolesSchema = z.object({
 });
 
 export type UpdateUserRolesInput = z.input<typeof updateUserRolesSchema>;
+
+export const updateUserIdentifierSchema = z.object({
+  userId: z.string().trim().min(1, "ID pengguna wajib ada."),
+  identifier: z
+    .string()
+    .trim()
+    .min(1, "Identifier wajib diisi.")
+    .max(64, "Identifier maksimal 64 karakter."),
+});
+
+export type UpdateUserIdentifierInput = z.input<
+  typeof updateUserIdentifierSchema
+>;

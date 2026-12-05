@@ -101,9 +101,14 @@ const EMPTY_FORM: StudentFormState = {
 interface StudentsManagerProps {
   students: StudentItem[];
   schools: MasterSchoolOption[];
+  canEditIdentifier: boolean;
 }
 
-export function StudentsManager({ students, schools }: StudentsManagerProps) {
+export function StudentsManager({
+  students,
+  schools,
+  canEditIdentifier,
+}: StudentsManagerProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<
@@ -355,8 +360,15 @@ export function StudentsManager({ students, schools }: StudentsManagerProps) {
                       setForm({ ...form, identifier: e.target.value })
                     }
                     placeholder="Contoh: SISWA-001"
-                    disabled={isBusy}
+                    disabled={
+                      isBusy || (Boolean(editingId) && !canEditIdentifier)
+                    }
                   />
+                  {Boolean(editingId) && !canEditIdentifier && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Perubahan identifier hanya dapat dilakukan oleh ADMIN.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">

@@ -21,10 +21,12 @@ import { validateStorageFile } from "@/lib/validations/storage";
 
 interface StaffTeacherProfileFormProps {
   profile: StaffTeacherProfileData;
+  canEditIdentifier: boolean;
 }
 
 export function StaffTeacherProfileForm({
   profile,
+  canEditIdentifier,
 }: StaffTeacherProfileFormProps) {
   const router = useRouter();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -33,6 +35,7 @@ export function StaffTeacherProfileForm({
     profile.roles.includes("ADMIN") || profile.roles.includes("STAFF");
   const hasTeacherRole = profile.roles.includes("TEACHER");
 
+  const [identifier, setIdentifier] = useState(profile.identifier);
   const [fullName, setFullName] = useState(profile.fullName);
   const [email, setEmail] = useState(profile.email ?? "");
   const [phone, setPhone] = useState(profile.phone ?? "");
@@ -93,7 +96,13 @@ export function StaffTeacherProfileForm({
     setErrorMsg(null);
     setSuccessMsg(null);
 
+    if (canEditIdentifier && identifier.trim().length === 0) {
+      setErrorMsg("Identifier tidak boleh kosong.");
+      return;
+    }
+
     const parsed = selfProfileSchema.safeParse({
+      ...(canEditIdentifier ? { identifier } : {}),
       fullName,
       email,
       phone,
@@ -120,6 +129,9 @@ export function StaffTeacherProfileForm({
     }
 
     const formData = new FormData();
+    if (canEditIdentifier && parsed.data.identifier) {
+      formData.set("identifier", parsed.data.identifier);
+    }
     formData.set("fullName", parsed.data.fullName);
     formData.set("email", parsed.data.email ?? "");
     formData.set("phone", parsed.data.phone ?? "");
@@ -173,14 +185,40 @@ export function StaffTeacherProfileForm({
             Informasi Administratif (Terkunci)
           </CardTitle>
           <CardDescription>
-            Identifier, hak akses role, status akun, serta tarif upah dikelola
-            oleh Admin/Staff dan tidak dapat diubah di sini.
+            {canEditIdentifier
+              ? "Hak akses role, status akun, serta tarif upah dikelola oleh Admin. Sebagai ADMIN, Anda dapat mengubah identifier akun Anda di sini."
+              : "Identifier, hak akses role, status akun, serta tarif upah dikelola oleh Admin/Staff dan tidak dapat diubah di sini."}
           </CardDescription>
         </CardHeader>
         <CardContent className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-1">
-            <Label className="text-xs text-muted-foreground">Identifier</Label>
-            <Input value={profile.identifier} disabled readOnly />
+            <Label
+              htmlFor="profile-identifier"
+              className="text-xs text-muted-foreground"
+            >
+              Identifier {canEditIdentifier ? "*" : ""}
+            </Label>
+            {canEditIdentifier ? (
+              <>
+                <Input
+                  id="profile-identifier"
+                  value={identifier}
+                  onChange={(e) => setIdentifier(e.target.value)}
+                  disabled={isBusy}
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Klik Simpan Profil di bawah untuk menyimpan perubahan
+                  identifier.
+                </p>
+              </>
+            ) : (
+              <>
+                <Input value={profile.identifier} disabled readOnly />
+                <p className="text-[11px] text-muted-foreground">
+                  Hanya ADMIN yang dapat mengubah identifier.
+                </p>
+              </>
+            )}
           </div>
 
           <div className="space-y-1">

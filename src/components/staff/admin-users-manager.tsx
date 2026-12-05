@@ -2,12 +2,13 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Plus, Power, Shield, Trash2, X } from "lucide-react";
+import { KeyRound, Plus, Power, Shield, Trash2, X } from "lucide-react";
 import {
   createStaffUserAction,
   deleteStaffUserAction,
   toggleStaffAssistPermissionAction,
   toggleStaffUserStatusAction,
+  updateUserIdentifierAction,
   updateUserRolesAction,
 } from "@/actions/admin-user.actions";
 import { Button } from "@/components/ui/button";
@@ -24,6 +25,7 @@ import type { Gender, Role } from "@/generated/prisma/enums";
 import { ROLE_LABELS } from "@/lib/role-routes";
 import {
   createStaffUserSchema,
+  updateUserIdentifierSchema,
   updateUserRolesSchema,
 } from "@/lib/validations/admin-user";
 
@@ -97,11 +99,15 @@ export function AdminUsersManager({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
-  // Inline Ubah Role & Konfirmasi Hapus
+  // Inline Ubah Role, Identifier, & Konfirmasi Hapus
   const [editingRolesUserId, setEditingRolesUserId] = useState<string | null>(
     null
   );
   const [draftRoles, setDraftRoles] = useState<Role[]>([]);
+  const [editingIdentifierUserId, setEditingIdentifierUserId] = useState<
+    string | null
+  >(null);
+  const [draftIdentifier, setDraftIdentifier] = useState("");
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(
     null
   );
@@ -186,6 +192,38 @@ export function AdminUsersManager({
 
       setEditingRolesUserId(null);
       setSuccessMsg("Role akun berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleSaveIdentifier(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const parsed = updateUserIdentifierSchema.safeParse({
+      userId,
+      identifier: draftIdentifier,
+    });
+
+    if (!parsed.success) {
+      setErrorMsg(
+        parsed.error.issues[0]?.message ?? "Identifier tidak valid."
+      );
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = await updateUserIdentifierAction(parsed.data);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal memperbarui identifier.");
+        return;
+      }
+
+      setEditingIdentifierUserId(null);
+      setSuccessMsg("Identifier akun berhasil diperbarui.");
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -593,6 +631,7 @@ export function AdminUsersManager({
               {filteredUsers.map((u) => {
                 const isSelf = u.id === currentAdminId;
                 const isEditingRoles = editingRolesUserId === u.id;
+                const isEditingIdentifier = editingIdentifierUserId === u.id;
                 const isConfirmingDelete = confirmDeleteUserId === u.id;
 
                 return (
@@ -656,6 +695,26 @@ export function AdminUsersManager({
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            if (isEditingIdentifier) {
+                              setEditingIdentifierUserId(null);
+                            } else {
+                              setEditingIdentifierUserId(u.id);
+                              setDraftIdentifier(u.identifier);
+                              setErrorMsg(null);
+                              setSuccessMsg(null);
+                            }
+                          }}
+                          disabled={isBusy}
+                        >
+                          <KeyRound className="size-3.5" />
+                          Ubah Identifier
+                        </Button>
+
                         <Button
                           type="button"
                           variant="outline"
@@ -748,6 +807,47 @@ export function AdminUsersManager({
                         )}
                       </div>
                     </div>
+
+                    {isEditingIdentifier && (
+                      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">
+                        <div className="flex flex-1 flex-wrap items-center gap-3">
+                          <Label
+                            htmlFor={`edit-identifier-${u.id}`}
+                            className="text-xs font-medium text-muted-foreground"
+                          >
+                            Identifier Baru:
+                          </Label>
+                          <Input
+                            id={`edit-identifier-${u.id}`}
+                            value={draftIdentifier}
+                            onChange={(e) => setDraftIdentifier(e.target.value)}
+                            disabled={isBusy}
+                            className="h-8 max-w-xs"
+                            placeholder="Contoh: STAFF-001"
+                          />
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => setEditingIdentifierUserId(null)}
+                            disabled={isBusy}
+                          >
+                            Batal
+                          </Button>
+                          <Button
+                            type="button"
+                            size="xs"
+                            onClick={() => handleSaveIdentifier(u.id)}
+                            disabled={isBusy}
+                          >
+                            Simpan Identifier
+                          </Button>
+                        </div>
+                      </div>
+                    )}
 
                     {isEditingRoles && (
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">

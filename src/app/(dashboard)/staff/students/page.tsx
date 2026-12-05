@@ -5,7 +5,7 @@ import { requireRouteRole } from "@/lib/route-guard";
 export const instant = false;
 
 export default async function StaffStudentsPage() {
-  await requireRouteRole(["ADMIN", "STAFF"]);
+  const user = await requireRouteRole(["ADMIN", "STAFF"]);
 
   const [studentRows, schools] = await Promise.all([
     prisma.studentProfile.findMany({
@@ -73,5 +73,11 @@ export default async function StaffStudentsPage() {
     })),
   }));
 
-  return <StudentsManager students={students} schools={schools} />;
+  return (
+    <StudentsManager
+      students={students}
+      schools={schools}
+      canEditIdentifier={user.roles.includes("ADMIN")}
+    />
+  );
 }
