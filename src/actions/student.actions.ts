@@ -136,7 +136,7 @@ export async function updateStudentAction(
   input: UpdateStudentInput
 ): Promise<StudentActionResult> {
   try {
-    await requireRole(["ADMIN", "STAFF"]);
+    const actor = await requireRole(["ADMIN", "STAFF"]);
     const parsed = updateStudentSchema.safeParse(input);
     if (!parsed.success) {
       return {
@@ -148,7 +148,12 @@ export async function updateStudentAction(
 
     const existing = await prisma.studentProfile.findUnique({
       where: { id: studentId },
-      select: { userId: true },
+      select: {
+        userId: true,
+        user: {
+          select: { identifier: true },
+        },
+      },
     });
 
     if (!existing) {
@@ -156,6 +161,14 @@ export async function updateStudentAction(
     }
 
     const data = parsed.data;
+    const isAdmin = actor.roles.includes("ADMIN");
+    if (data.identifier !== existing.user.identifier && !isAdmin) {
+      return {
+        success: false,
+        error: "Hanya ADMIN yang dapat mengubah identifier siswa.",
+      };
+    }
+
     const nextPasswordHash = data.password
       ? await hashPassword(data.password)
       : undefined;
@@ -164,7 +177,7 @@ export async function updateStudentAction(
       await tx.user.update({
         where: { id: existing.userId },
         data: {
-          identifier: data.identifier,
+          ...(isAdmin ? { identifier: data.identifier } : {}),
           email: data.email,
           username: data.username,
           fullName: data.fullName,

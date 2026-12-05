@@ -115,12 +115,14 @@ interface TeachersManagerProps {
   teachers: TeacherItem[];
   subjects: MasterSubjectOption[];
   gradeLevels: MasterGradeOption[];
+  canEditIdentifier: boolean;
 }
 
 export function TeachersManager({
   teachers,
   subjects,
   gradeLevels,
+  canEditIdentifier,
 }: TeachersManagerProps) {
   const router = useRouter();
   const [search, setSearch] = useState("");
@@ -377,8 +379,15 @@ export function TeachersManager({
                       setForm({ ...form, identifier: e.target.value })
                     }
                     placeholder="Contoh: GURU-001"
-                    disabled={isBusy}
+                    disabled={
+                      isBusy || (Boolean(editingId) && !canEditIdentifier)
+                    }
                   />
+                  {Boolean(editingId) && !canEditIdentifier && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Perubahan identifier hanya dapat dilakukan oleh ADMIN.
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">

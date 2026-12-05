@@ -15,7 +15,13 @@ const optionalEmailSchema = z.preprocess(
   z.string().email("Format email tidak valid.").nullable()
 );
 
+const optionalIdentifierSchema = z.preprocess(
+  emptyToNull,
+  z.string().max(64, "Identifier maksimal 64 karakter.").nullable()
+);
+
 export const selfProfileSchema = z.object({
+  identifier: optionalIdentifierSchema.optional(),
   fullName: z.string().trim().min(1, "Nama lengkap wajib diisi."),
   email: optionalEmailSchema,
   phone: optionalTextSchema,

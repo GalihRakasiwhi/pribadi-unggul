@@ -12,8 +12,10 @@ import { prisma } from "@/lib/prisma";
 import { deleteFile } from "@/lib/storage";
 import {
   createStaffUserSchema,
+  updateUserIdentifierSchema,
   updateUserRolesSchema,
   type CreateStaffUserInput,
+  type UpdateUserIdentifierInput,
   type UpdateUserRolesInput,
 } from "@/lib/validations/admin-user";
 
@@ -213,6 +215,37 @@ export async function updateUserRolesAction(
     });
 
     revalidateAdminUserPaths();
+    return { success: true };
+  } catch (error) {
+    return handleAdminUserError(error);
+  }
+}
+
+export async function updateUserIdentifierAction(
+  input: UpdateUserIdentifierInput
+): Promise<AdminUserActionResult> {
+  try {
+    await requireRole(["ADMIN"]);
+    const parsed = updateUserIdentifierSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ?? "Input identifier tidak valid.",
+      };
+    }
+
+    const { userId, identifier } = parsed.data;
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { identifier },
+    });
+
+    revalidateAdminUserPaths();
+    revalidatePath("/staff/profile");
+    revalidatePath("/teacher/profile");
+    revalidatePath("/student/profile");
     return { success: true };
   } catch (error) {
     return handleAdminUserError(error);

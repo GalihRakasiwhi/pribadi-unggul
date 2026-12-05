@@ -52,7 +52,10 @@ export async function updateStudentSelfProfileAction(
       select: {
         id: true,
         user: {
-          select: { imagePublicId: true },
+          select: {
+            identifier: true,
+            imagePublicId: true,
+          },
         },
       },
     });
@@ -61,6 +64,19 @@ export async function updateStudentSelfProfileAction(
       return {
         success: false,
         error: "Profil siswa untuk akun Anda belum tersedia.",
+      };
+    }
+
+    const rawIdentifier = formData.get("identifier");
+    if (
+      typeof rawIdentifier === "string" &&
+      rawIdentifier.trim().length > 0 &&
+      rawIdentifier.trim() !== existing.user.identifier &&
+      !user.roles.includes("ADMIN")
+    ) {
+      return {
+        success: false,
+        error: "Hanya ADMIN yang dapat mengubah identifier akun.",
       };
     }
 

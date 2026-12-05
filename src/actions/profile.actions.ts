@@ -26,6 +26,9 @@ export async function updateSelfProfileAction(
     const user = await requireRole(["ADMIN", "STAFF", "TEACHER"]);
 
     const parsed = selfProfileSchema.safeParse({
+      identifier: formData.has("identifier")
+        ? formData.get("identifier")
+        : undefined,
       fullName: formData.get("fullName"),
       email: formData.get("email"),
       phone: formData.get("phone"),
@@ -46,6 +49,7 @@ export async function updateSelfProfileAction(
     const existingUser = await prisma.user.findUnique({
       where: { id: user.id },
       select: {
+        identifier: true,
         imagePublicId: true,
         roles: true,
       },
@@ -67,6 +71,27 @@ export async function updateSelfProfileAction(
     }
 
     const data = parsed.data;
+    const isAdmin = existingUser.roles.includes("ADMIN");
+    const nextIdentifier = data.identifier;
+    const isChangingIdentifier =
+      nextIdentifier !== undefined &&
+      nextIdentifier !== null &&
+      nextIdentifier !== existingUser.identifier;
+
+    if (isChangingIdentifier && !isAdmin) {
+      return {
+        success: false,
+        error: "Hanya ADMIN yang dapat mengubah identifier akun.",
+      };
+    }
+
+    if (isAdmin && formData.has("identifier") && nextIdentifier === null) {
+      return {
+        success: false,
+        error: "Identifier tidak boleh dikosongkan.",
+      };
+    }
+
     const avatarUpdateData = uploaded
       ? {
           image: uploaded.url,
@@ -84,11 +109,15 @@ export async function updateSelfProfileAction(
       existingUser.roles.includes("STAFF");
     const hasTeacherAccess = existingUser.roles.includes("TEACHER");
 
-    // Field administratif (identifier, roles, isActive, TeacherRate) tidak pernah dibaca/diubah
+    // Field administratif (roles, isActive, TeacherRate) tidak pernah diubah di sini;
+    // kolom identifier hanya boleh diubah oleh akun dengan role ADMIN.
     await prisma.$transaction(async (tx) => {
       await tx.user.update({
         where: { id: user.id },
         data: {
+          ...(isAdmin && isChangingIdentifier
+            ? { identifier: nextIdentifier }
+            : {}),
           fullName: data.fullName,
           email: data.email,
           phone: data.phone,
@@ -135,6 +164,7 @@ export async function updateSelfProfileAction(
 
     revalidatePath("/staff/profile");
     revalidatePath("/teacher/profile");
+    revalidatePath("/staff/users");
     revalidatePath("/staff");
     revalidatePath("/teacher");
     return { success: true };
@@ -158,7 +188,7 @@ export async function updateSelfProfileAction(
       if (error.code === "P2002") {
         return {
           success: false,
-          error: "Email tersebut sudah digunakan oleh akun lain.",
+          error: "Identifier atau email tersebut sudah digunakan oleh akun lain.",
         };
       }
     }
