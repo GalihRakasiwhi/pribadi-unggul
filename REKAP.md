@@ -6,8 +6,8 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 
 ## 1. Konfigurasi & Database (Prisma + PostgreSQL)
 
-- `next.config.ts` — Konfigurasi Next.js 16 (Turbopack, `cacheComponents`, `partialPrefetching`, dan `workerThreads` untuk kompatibilitas Windows).
-- `.env` / `.env.example` — Konfigurasi `DATABASE_URL` (PostgreSQL) dan `AUTH_SECRET` (secret untuk signing JWT sesi).
+- `next.config.ts` — Konfigurasi Next.js 16 (Turbopack, `cacheComponents`, `partialPrefetching`, `workerThreads` untuk kompatibilitas Windows, dan `serverActions.bodySizeLimit: "25mb"` untuk multi-upload foto).
+- `.env` / `.env.example` — Konfigurasi `DATABASE_URL` (PostgreSQL), `AUTH_SECRET` (JWT), serta kredensial Cloudinary (`CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET`).
 - `prisma7.config.ts` — Konfigurasi Prisma 7 (lokasi schema, migrations, dan command seed `npx tsx prisma/seed.ts`).
 - `prisma/schema.prisma` — Skema database lengkap (User multi-role, Staff/Teacher/Student profile, School, StudentAcademicHistory, Subject, GradeLevel, TeacherRate, SessionTime, Schedule, ScheduleStudent, ActivityDocumentation).
 - `prisma/seed.ts` — Script seed idempotent (`upsert`) untuk membuat akun `ADMIN` pertama dengan password yang di-hash menggunakan `bcryptjs`.
@@ -28,6 +28,10 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/lib/validations/master.ts` — Skema Zod untuk master akademik (`schoolSchema`, `subjectSchema`, `gradeLevelSchema`, `sessionTimeSchema`).
 - `src/lib/validations/teacher.ts` — Skema Zod untuk akun/profil guru (`createTeacherSchema`, `updateTeacherSchema`) dan tarif (`teacherRateSchema`).
 - `src/lib/validations/student.ts` — Skema Zod untuk akun/profil siswa (`createStudentSchema`, `updateStudentSchema`) dan riwayat sekolah (`academicHistorySchema`).
+- `src/lib/validations/storage.ts` — Skema Zod & aturan ukuran/MIME type per folder (`materials`, `documentations`, `activities`).
+- `src/lib/validations/schedule.ts` — Skema Zod untuk penyusunan jadwal dinamis (`scheduleSchema`).
+- `src/lib/validations/documentation.ts` — Skema Zod metadata kegiatan (`documentationSchema`) dan validasi multi-file (`validateDocumentationFiles`).
+- `src/lib/storage.ts` — Abstraksi upload & hapus file (`uploadFile`, `deleteFile`) terhubung ke Cloudinary di bawah root folder `STORAGE_ROOT_FOLDER = "pribadi-unggul"`.
 - `src/lib/role-routes.ts` — Mapping `Role` ke rute dashboard (`ADMIN`/`STAFF` → `/staff`, `TEACHER` → `/teacher`, `STUDENT` → `/student`) dan label tampilan role.
 - `src/lib/route-guard.ts` — Helper server `requireRouteRole()` untuk memproteksi layout/halaman per role dan mencegah akses lintas role.
 - `src/lib/navigation.ts` — Daftar menu navigasi adaptif per role (label, path, deskripsi, ikon, dan flag `enabled` untuk menandai modul aktif vs *Segera hadir*).
@@ -43,6 +47,8 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/actions/master.actions.ts` — CRUD terproteksi `ADMIN`/`STAFF` untuk `School`, `Subject`, `GradeLevel`, dan `SessionTime`.
 - `src/actions/teacher.actions.ts` — Tambah/edit/toggle status aktif akun Guru (termasuk multi-role `TEACHER` + `STAFF`), sinkronisasi mapel & jenjang, serta pengelolaan `TeacherRate`.
 - `src/actions/student.actions.ts` — Tambah/edit/toggle status aktif akun Siswa (email opsional) serta pencatatan riwayat sekolah (`addAcademicHistoryAction`).
+- `src/actions/schedule.actions.ts` — CRUD jadwal dinamis (`createScheduleAction`, `updateScheduleAction`, `deleteScheduleAction`) dengan cek bentrok guru dan sinkronisasi selektif `ScheduleStudent`.
+- `src/actions/documentation.actions.ts` — Upload multi-foto kegiatan (`createDocumentationAction`, `addDocumentationImagesAction`) serta hapus per foto / per kegiatan (`deleteDocumentationImageAction`, `deleteDocumentationAction`) via `src/lib/storage.ts`.
 
 ---
 
@@ -57,6 +63,8 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
   - `src/app/(dashboard)/staff/session-times/page.tsx` — CRUD Slot Waktu Sesi.
   - `src/app/(dashboard)/staff/teachers/page.tsx` — Manajemen Akun/Profil Guru, Mapel/Jenjang, & Tarif per Tahun.
   - `src/app/(dashboard)/staff/students/page.tsx` — Manajemen Akun/Profil Siswa & Riwayat Sekolah.
+  - `src/app/(dashboard)/staff/schedules/page.tsx` — Penyusunan Jadwal Dinamis / Privat & Pantauan Kuota Bulanan Siswa.
+  - `src/app/(dashboard)/staff/documentations/page.tsx` — Galeri & Upload Multi-Foto Dokumentasi Kegiatan.
 - `src/app/(dashboard)/teacher/layout.tsx` & `page.tsx` — Area khusus `TEACHER`, menampilkan ringkasan dan pintasan modul guru.
 - `src/app/(dashboard)/student/layout.tsx` & `page.tsx` — Area khusus `STUDENT`, menampilkan ringkasan (termasuk target 16 sesi/bulan) dan pintasan modul siswa.
 
@@ -71,7 +79,7 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/components/shared/nav-icons.ts` — Mapping key ikon navigasi ke komponen `lucide-react` (aman dipakai di Server maupun Client Component).
 - `src/components/shared/dashboard-shell.tsx` — Shell layout mobile-first (topbar + drawer di mobile, sidebar permanen di desktop), highlight menu aktif, role switcher untuk akun multi-role, dan tombol keluar.
 - `src/components/shared/role-overview.tsx` — Komponen tampilan ringkasan awal (statistik dengan rincian & link + grid kartu modul) yang dipakai bersama oleh `/staff`, `/teacher`, dan `/student`.
-- `src/components/staff/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul master data: `schools-manager.tsx`, `academics-manager.tsx`, `session-times-manager.tsx`, `teachers-manager.tsx`, dan `students-manager.tsx`.
+- `src/components/staff/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul staff: `schools-manager.tsx`, `academics-manager.tsx`, `session-times-manager.tsx`, `teachers-manager.tsx`, `students-manager.tsx`, `schedules-manager.tsx`, dan `documentations-manager.tsx`.
 
 ---
 
@@ -119,3 +127,30 @@ Otorisasi ditegakkan pada **dua lapis terpisah**:
 2. **Lapis Mutasi Data (Server Actions):**
    - Setiap fungsi di `master.actions.ts`, `teacher.actions.ts`, dan `student.actions.ts` wajib memanggil `await requireRole(["ADMIN", "STAFF"])` di baris paling awal sebelum parsing/query Prisma.
    - Jika sesi tidak valid (`UnauthorizedError`) atau role tidak diizinkan (`ForbiddenError`), aksi langsung dihentikan dan mengembalikan pesan error aman tanpa menyentuh database.
+
+---
+
+## 8. Cara Kerja `src/lib/storage.ts` & Query Relasi `Schedule` + `ScheduleStudent`
+
+### A. Cara Kerja Abstraksi Storage (`src/lib/storage.ts`)
+1. **Enkapsulasi SDK Cloudinary:** Seluruh komponen dan Server Action dilarang memanggil SDK `cloudinary` secara langsung; semuanya wajib melalui `uploadFile(file, folder)` dan `deleteFile(fileKey, resourceType?)` agar mudah dipindahkan ke penyimpanan disk lokal di masa depan.
+2. **Root Folder Berbasis Variabel:** Konstanta `STORAGE_ROOT_FOLDER = "pribadi-unggul"` menentukan root folder semua unggahan. Setiap file otomatis ditempatkan di `${STORAGE_ROOT_FOLDER}/${folder}` (misal `pribadi-unggul/activities`, `pribadi-unggul/materials`, atau `pribadi-unggul/documentations`).
+3. **Validasi Sebelum Upload:** `uploadFile` selalu memanggil `validateStorageFile(file, folder)` dari `src/lib/validations/storage.ts` (Zod) untuk memeriksa MIME type dan batas ukuran (`10 MB` untuk `materials`, `5 MB` per foto untuk `activities`/`documentations`) sebelum membaca `Buffer` dan mengirim base64 data URI ke Cloudinary (`resource_type: "auto"`).
+4. **Hasil Upload & Pembersihan Aman:**
+   - `uploadFile` mengembalikan `{ url, fileKey, fileName, mimeType, size, resourceType }`. `fileKey` (`public_id`) disimpan di database (seperti `ActivityDocumentationImage.publicId`) agar penghapusan file tidak bergantung pada parsing URL.
+   - `deleteFile(fileKey, resourceType?)` menghapus file di Cloudinary; jika `resourceType` tidak diberikan, otomatis mencoba `"image"` lalu fallback ke `"raw"` (agar penghapusan PDF/dokumen tetap berhasil).
+   - Pada aksi multi-upload (`documentation.actions.ts`), seluruh file diunggah paralel via `Promise.all`, lalu disimpan dalam `prisma.$transaction`. Jika simpan DB gagal, file yang terlanjur terunggah dibersihkan via `Promise.allSettled` + `deleteFile`.
+
+### B. Cara Kerja Query Relasi `Schedule` + `ScheduleStudent`
+1. **Model Relasi Many-to-Many Eksplisit:**
+   - `Schedule` merepresentasikan 1 pertemuan dinamis (1 `sessionDate`, 1 `SessionTime`, 1 `GradeLevel`, 1 `Subject`, 1 `TeacherProfile`).
+   - `ScheduleStudent` adalah tabel penghubung antara `Schedule` dan `StudentProfile` dengan kunci unik `@@unique([scheduleId, studentId])` sekaligus menyimpan `status` absensi (`HADIR`/`IZIN`/`SAKIT`/`ALPA`) dan `notes` per siswa.
+2. **Query Baca Bulanan & Indikator Kuota (`src/app/(dashboard)/staff/schedules/page.tsx`):**
+   - Berdasarkan parameter `?month=YYYY-MM` (default bulan berjalan), halaman menghitung rentang UTC `[monthStart, monthEnd)`.
+   - Daftar jadwal diambil via `prisma.schedule.findMany` dengan filter `sessionDate: { gte: monthStart, lt: monthEnd }`, mengikutsertakan relasi `sessionTime`, `gradeLevel`, `subject`, `teacher.user`, serta `students.student.user`.
+   - Progres sesi bulanan setiap siswa dihitung efisien dengan satu query agregasi `prisma.scheduleStudent.groupBy({ by: ["studentId"], where: { schedule: { sessionDate: { gte: monthStart, lt: monthEnd } } }, _count: { _all: true } })`, lalu dipetakan (`Map<studentId, count>`) ke daftar siswa aktif untuk menampilkan indikator seperti `12 / 16 sesi`.
+3. **Query Tulis, Cek Bentrok, & Sinkronisasi Selektif (`src/actions/schedule.actions.ts`):**
+   - **Cek Bentrok Guru:** Sebelum membuat/memperbarui jadwal, `hasTeacherConflict()` memeriksa apakah sudah ada `Schedule` dengan `teacherId` dan `sessionTimeId` yang sama pada hari tersebut (mengecualikan `scheduleId` sendiri saat edit).
+   - **Create:** Membuat `Schedule` beserta nested `students: { create: studentIds.map(...) }` secara atomik dalam `prisma.$transaction`.
+   - **Update (Sinkronisasi Selektif):** Membaca `studentId` lama pada `ScheduleStudent`, lalu hanya menghapus siswa yang dilepas (`toRemove`) dan hanya menambahkan siswa baru (`toAdd`) dalam satu transaksi—sehingga data absensi (`status` & `notes`) siswa yang tetap ikut di jadwal tersebut tidak hilang.
+   - **Delete:** Menghapus `Schedule` secara langsung; baris `ScheduleStudent` terkait ikut terhapus otomatis melalui `onDelete: Cascade`.
