@@ -31,6 +31,8 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/lib/validations/storage.ts` — Skema Zod & aturan ukuran/MIME type per folder (`materials`, `documentations`, `activities`).
 - `src/lib/validations/schedule.ts` — Skema Zod untuk penyusunan jadwal dinamis (`scheduleSchema`).
 - `src/lib/validations/documentation.ts` — Skema Zod metadata kegiatan (`documentationSchema`) dan validasi multi-file (`validateDocumentationFiles`).
+- `src/lib/validations/attendance.ts` — Skema Zod untuk absensi siswa (`saveAttendanceSchema`) dan laporan materi/status sesi (`updateSessionReportSchema`).
+- `src/lib/payroll.ts` — Utilitas perhitungan upah guru murni (`calculateTeacherPayroll`, `formatRupiah`) berdasarkan pencocokan eksak jenjang (`SD`/`SMP`/`SMA`) dan tahun pelaksanaan (`effectiveYear`).
 - `src/lib/storage.ts` — Abstraksi upload & hapus file (`uploadFile`, `deleteFile`) terhubung ke Cloudinary di bawah root folder `STORAGE_ROOT_FOLDER = "pribadi-unggul"`.
 - `src/lib/role-routes.ts` — Mapping `Role` ke rute dashboard (`ADMIN`/`STAFF` → `/staff`, `TEACHER` → `/teacher`, `STUDENT` → `/student`) dan label tampilan role.
 - `src/lib/route-guard.ts` — Helper server `requireRouteRole()` untuk memproteksi layout/halaman per role dan mencegah akses lintas role.
@@ -49,6 +51,7 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/actions/student.actions.ts` — Tambah/edit/toggle status aktif akun Siswa (email opsional) serta pencatatan riwayat sekolah (`addAcademicHistoryAction`).
 - `src/actions/schedule.actions.ts` — CRUD jadwal dinamis (`createScheduleAction`, `updateScheduleAction`, `deleteScheduleAction`) dengan cek bentrok guru dan sinkronisasi selektif `ScheduleStudent`.
 - `src/actions/documentation.actions.ts` — Upload multi-foto kegiatan (`createDocumentationAction`, `addDocumentationImagesAction`) serta hapus per foto / per kegiatan (`deleteDocumentationImageAction`, `deleteDocumentationAction`) via `src/lib/storage.ts`.
+- `src/actions/attendance.actions.ts` — Pencatatan absensi per siswa (`saveAttendanceAction`) dan pembaruan ringkasan materi, upload/hapus file materi, serta status sesi terlaksana (`updateSessionReportAction`) dengan proteksi `TEACHER` + anti-IDOR.
 
 ---
 
@@ -65,7 +68,10 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
   - `src/app/(dashboard)/staff/students/page.tsx` — Manajemen Akun/Profil Siswa & Riwayat Sekolah.
   - `src/app/(dashboard)/staff/schedules/page.tsx` — Penyusunan Jadwal Dinamis / Privat & Pantauan Kuota Bulanan Siswa.
   - `src/app/(dashboard)/staff/documentations/page.tsx` — Galeri & Upload Multi-Foto Dokumentasi Kegiatan.
+  - `src/app/(dashboard)/staff/payroll/page.tsx` — Rekap Upah Seluruh Guru & Detail per Guru untuk Admin/Staff.
 - `src/app/(dashboard)/teacher/layout.tsx` & `page.tsx` — Area khusus `TEACHER`, menampilkan ringkasan dan pintasan modul guru.
+  - `src/app/(dashboard)/teacher/schedules/page.tsx` — Daftar Jadwal Mengajar Guru, Pencatatan Absensi, Ringkasan/Upload Materi, & Status Sesi.
+  - `src/app/(dashboard)/teacher/payroll/page.tsx` — Rekap & Riwayat Upah Guru yang Sedang Login.
 - `src/app/(dashboard)/student/layout.tsx` & `page.tsx` — Area khusus `STUDENT`, menampilkan ringkasan (termasuk target 16 sesi/bulan) dan pintasan modul siswa.
 
 *(Catatan: layout dan halaman yang memeriksa sesi memakai `export const instant = false` agar kompatibel dengan `cacheComponents: true` di Next.js 16.)*
@@ -79,7 +85,9 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/components/shared/nav-icons.ts` — Mapping key ikon navigasi ke komponen `lucide-react` (aman dipakai di Server maupun Client Component).
 - `src/components/shared/dashboard-shell.tsx` — Shell layout mobile-first (topbar + drawer di mobile, sidebar permanen di desktop), highlight menu aktif, role switcher untuk akun multi-role, dan tombol keluar.
 - `src/components/shared/role-overview.tsx` — Komponen tampilan ringkasan awal (statistik dengan rincian & link + grid kartu modul) yang dipakai bersama oleh `/staff`, `/teacher`, dan `/student`.
+- `src/components/shared/payroll-filter-bar.tsx` & `teacher-payroll-view.tsx` — Komponen filter (tahun/bulan/guru) dan tampilan rincian rekap upah yang dipakai bersama oleh `/teacher/payroll` dan `/staff/payroll`.
 - `src/components/staff/` — Komponen interaktif (`"use client"`, `useState` + Zod) untuk modul staff: `schools-manager.tsx`, `academics-manager.tsx`, `session-times-manager.tsx`, `teachers-manager.tsx`, `students-manager.tsx`, `schedules-manager.tsx`, dan `documentations-manager.tsx`.
+- `src/components/teacher/teacher-schedules-manager.tsx` — Komponen interaktif jadwal guru untuk mencatat absensi per siswa, ringkasan materi, lampiran materi, dan status `isCompleted`.
 
 ---
 
@@ -154,3 +162,30 @@ Otorisasi ditegakkan pada **dua lapis terpisah**:
    - **Create:** Membuat `Schedule` beserta nested `students: { create: studentIds.map(...) }` secara atomik dalam `prisma.$transaction`.
    - **Update (Sinkronisasi Selektif):** Membaca `studentId` lama pada `ScheduleStudent`, lalu hanya menghapus siswa yang dilepas (`toRemove`) dan hanya menambahkan siswa baru (`toAdd`) dalam satu transaksi—sehingga data absensi (`status` & `notes`) siswa yang tetap ikut di jadwal tersebut tidak hilang.
    - **Delete:** Menghapus `Schedule` secara langsung; baris `ScheduleStudent` terkait ikut terhapus otomatis melalui `onDelete: Cascade`.
+
+---
+
+## 9. Alur Query Relasi `Schedule` + `TeacherRate` & Validasi Zod/RBAC pada Modul Guru
+
+### A. Alur Query Relasi `Schedule` + `TeacherRate` (Rekap Upah)
+1. **Pengambilan Data di Server Component:**
+   - Pada `/teacher/payroll/page.tsx`, query mengambil satu `TeacherProfile` berdasarkan `userId: user.id` beserta seluruh `rates` (`educationLevel`, `effectiveYear`, `ratePerSession`) dan seluruh `schedules` dengan filter **`where: { isCompleted: true }`** (hanya sesi yang sudah terlaksana) serta relasi `gradeLevel.level` (`SD`/`SMP`/`SMA`), `subject.name`, dan `sessionTime.label`.
+   - Pada `/staff/payroll/page.tsx`, query yang sama dijalankan untuk seluruh `TeacherProfile` (`findMany`) agar Staff/Admin dapat melihat ringkasan agregat semua guru maupun membuka detail satu guru tertentu (`?teacherId=...`).
+2. **Pencocokan Tarif Eksak di `src/lib/payroll.ts` (`calculateTeacherPayroll`):**
+   - Seluruh `TeacherRate` dipetakan ke `Map<string, number>` dengan kunci gabungan **`"${educationLevel}-${effectiveYear}"`**.
+   - Untuk setiap jadwal terlaksana pada tahun terpilih (`year = sessionDate.getUTCFullYear()`), nominal dicari secara eksak pada `rateMap.get("${gradeLevel.level}-${year}")`.
+   - **Isolasi Histori Tarif:** Karena pencocokan dikunci pada `effectiveYear === year`, penambahan atau perubahan tarif pada tahun berjalan (misalnya `2026`) tidak pernah mengubah hasil perhitungan riwayat tahun sebelumnya (misalnya `2025`).
+   - **Penanganan Tarif Kosong:** Jika pada tahun & jenjang tertentu belum ada entri `TeacherRate`, fungsi tidak mengambil tarif tahun lain—melainkan menandai sesi tersebut ke `unratedSessionsCount` (nominal Rp0) dan menampilkan peringatan jelas di UI agar Staff melengkapi tarifnya.
+   - Hasil perhitungan dikelompokkan sekaligus menjadi **ringkasan per jenjang (`SD`/`SMP`/`SMA`)**, **rekap bulanan (Januari–Desember)**, dan **daftar detail sesi terlaksana**.
+
+### B. Alur Validasi Zod & RBAC pada Modul Guru
+1. **Proteksi Rute & Multi-Role:**
+   - `src/app/(dashboard)/teacher/layout.tsx` dan seluruh `page.tsx` di bawah `/teacher/` memanggil `requireRouteRole(["TEACHER"])`, sehingga hanya user ber-role `TEACHER` (termasuk akun multi-role `["TEACHER", "STAFF"]` saat berpindah ke role aktif `TEACHER`) yang dapat mengaksesnya.
+   - Data yang ditampilkan di `/teacher/schedules` dan `/teacher/payroll` selalu disaring berdasarkan `TeacherProfile` milik `user.id` yang sedang login.
+2. **Validasi Zod (Client + Server):**
+   - `saveAttendanceSchema` (`src/lib/validations/attendance.ts`) memvalidasi `scheduleId`, daftar `items` minimal 1 siswa, enum `AttendanceStatus` (`HADIR`/`IZIN`/`SAKIT`/`ALPA`), dan menormalisasi `notes` kosong menjadi `null`.
+   - `updateSessionReportSchema` memvalidasi `scheduleId`, `topicSummary` (opsional), `isCompleted` (boolean), dan `removeMaterial` (boolean), sementara file lampiran divalidasi dengan `validateStorageFile(file, "materials")` (maks. 10 MB; PDF, dokumen Office, atau gambar).
+3. **Proteksi Anti-IDOR & Pembersihan Storage (`src/actions/attendance.actions.ts`):**
+   - Baik `saveAttendanceAction` maupun `updateSessionReportAction` wajib memanggil `await requireRole(["TEACHER"])`, mencari `TeacherProfile` milik `user.id`, lalu memverifikasi **`schedule.teacherId === teacherProfile.id`** sebelum menulis ke database—sehingga guru A tidak mungkin memodifikasi absensi, materi, atau status sesi milik guru B.
+   - Pada `saveAttendanceAction`, pembaruan `ScheduleStudent` dijalankan dalam `prisma.$transaction` dengan filter ganda `where: { id: item.scheduleStudentId, scheduleId }` agar ID kehadiran dari jadwal lain tidak bisa disisipkan.
+   - Pada `updateSessionReportAction`, file materi baru diunggah via `uploadFile(file, "materials")`; jika mengganti/menghapus lampiran, file lama (`materialPublicId`) dibersihkan lewat `deleteFile()`, dan jika simpan DB gagal setelah upload, file baru otomatis dibersihkan agar tidak menumpuk di Cloudinary.
