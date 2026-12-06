@@ -1,15 +1,9 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { AlertCircle, Eye, EyeOff, Loader2 } from "lucide-react";
 import { loginAction } from "@/actions/auth.actions";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { loginSchema } from "@/lib/validations/auth";
@@ -22,6 +16,7 @@ interface FieldErrors {
 export function LoginForm() {
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [serverError, setServerError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
@@ -60,67 +55,90 @@ export function LoginForm() {
   }
 
   return (
-    <Card className="w-full max-w-md">
-      <CardHeader className="space-y-1">
-        <CardTitle className="text-2xl font-bold">
-          Bimbel Pribadi Unggul
-        </CardTitle>
-        <CardDescription>
-          Masuk menggunakan email, username, atau ID akun Anda.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-          {serverError && (
-            <div
-              role="alert"
-              className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-            >
-              {serverError}
-            </div>
-          )}
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {serverError && (
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
+        >
+          <AlertCircle
+            className="mt-0.5 size-4 shrink-0 text-destructive"
+            aria-hidden="true"
+          />
+          <span>{serverError}</span>
+        </div>
+      )}
 
-          <div className="space-y-2">
-            <Label htmlFor="login">Email / Username / ID</Label>
-            <Input
-              id="login"
-              name="login"
-              type="text"
-              autoComplete="username"
-              placeholder="Contoh: admin@pribadiunggul.id atau ADMIN-001"
-              value={login}
-              onChange={(event) => setLogin(event.target.value)}
-              disabled={isPending}
-              aria-invalid={Boolean(fieldErrors.login)}
-            />
-            {fieldErrors.login && (
-              <p className="text-xs text-destructive">{fieldErrors.login}</p>
+      <div className="space-y-1.5">
+        <Label htmlFor="login">Email atau ID Pengguna</Label>
+        <Input
+          id="login"
+          name="login"
+          type="text"
+          autoComplete="username"
+          placeholder="contoh: guru01 atau nama@email.com"
+          value={login}
+          onChange={(event) => setLogin(event.target.value)}
+          disabled={isPending}
+          aria-invalid={Boolean(fieldErrors.login)}
+          className="h-10"
+        />
+        {fieldErrors.login && (
+          <p className="text-xs text-destructive">{fieldErrors.login}</p>
+        )}
+      </div>
+
+      <div className="space-y-1.5">
+        <Label htmlFor="password">Kata Sandi</Label>
+        <div className="relative">
+          <Input
+            id="password"
+            name="password"
+            type={showPassword ? "text" : "password"}
+            autoComplete="current-password"
+            placeholder="Masukkan kata sandi Anda"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            disabled={isPending}
+            aria-invalid={Boolean(fieldErrors.password)}
+            className="h-10 pr-10"
+          />
+          <button
+            type="button"
+            onClick={() => setShowPassword((prev) => !prev)}
+            disabled={isPending}
+            aria-label={
+              showPassword ? "Sembunyikan kata sandi" : "Tampilkan kata sandi"
+            }
+            className="absolute top-1/2 right-1.5 inline-flex size-7 -translate-y-1/2 items-center justify-center rounded-md text-muted-foreground transition-colors duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50"
+          >
+            {showPassword ? (
+              <EyeOff className="size-4" aria-hidden="true" />
+            ) : (
+              <Eye className="size-4" aria-hidden="true" />
             )}
-          </div>
+          </button>
+        </div>
+        {fieldErrors.password && (
+          <p className="text-xs text-destructive">{fieldErrors.password}</p>
+        )}
+      </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Masukkan password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              disabled={isPending}
-              aria-invalid={Boolean(fieldErrors.password)}
-            />
-            {fieldErrors.password && (
-              <p className="text-xs text-destructive">{fieldErrors.password}</p>
-            )}
-          </div>
-
-          <Button type="submit" className="w-full" disabled={isPending}>
-            {isPending ? "Memproses..." : "Masuk"}
-          </Button>
-        </form>
-      </CardContent>
-    </Card>
+      <Button
+        type="submit"
+        size="lg"
+        className="mt-2 w-full"
+        disabled={isPending}
+      >
+        {isPending ? (
+          <>
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+            <span>Memproses...</span>
+          </>
+        ) : (
+          "Masuk ke Dashboard"
+        )}
+      </Button>
+    </form>
   );
 }
