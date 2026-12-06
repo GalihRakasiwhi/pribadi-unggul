@@ -10,6 +10,10 @@ import {
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
+  safeDeleteUserAccount,
+  safeToggleUserActiveStatus,
+} from "@/lib/user-lifecycle";
+import {
   academicHistorySchema,
   createStudentSchema,
   updateStudentSchema,
@@ -209,29 +213,66 @@ export async function toggleStudentStatusAction(
   studentId: string
 ): Promise<StudentActionResult> {
   try {
-    await requireRole(["ADMIN", "STAFF"]);
+    const actor = await requireRole(["ADMIN", "STAFF"]);
 
     const existing = await prisma.studentProfile.findUnique({
       where: { id: studentId },
-      select: {
-        userId: true,
-        user: { select: { isActive: true } },
-      },
+      select: { userId: true },
     });
 
     if (!existing) {
       return { success: false, error: "Data siswa tidak ditemukan." };
     }
 
-    await prisma.user.update({
-      where: { id: existing.userId },
-      data: { isActive: !existing.user.isActive },
+    const result = await safeToggleUserActiveStatus({
+      targetUserId: existing.userId,
+      actorUserId: actor.id,
+      actorIsAdmin: actor.roles.includes("ADMIN"),
     });
 
+    if (!result.success) {
+      return result;
+    }
+
     revalidateStudentPaths();
+    revalidatePath("/staff/users");
     return { success: true };
   } catch (error) {
     return handleStudentError(error, "Status Akun Siswa");
+  }
+}
+
+export async function deleteStudentAction(
+  studentId: string
+): Promise<StudentActionResult> {
+  try {
+    const actor = await requireRole(["ADMIN", "STAFF"]);
+
+    const existing = await prisma.studentProfile.findUnique({
+      where: { id: studentId },
+      select: { userId: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Data siswa tidak ditemukan." };
+    }
+
+    const result = await safeDeleteUserAccount({
+      targetUserId: existing.userId,
+      actorUserId: actor.id,
+      actorIsAdmin: actor.roles.includes("ADMIN"),
+    });
+
+    if (!result.success) {
+      return result;
+    }
+
+    revalidateStudentPaths();
+    revalidatePath("/staff/users");
+    revalidatePath("/staff/schedules");
+    return { success: true };
+  } catch (error) {
+    return handleStudentError(error, "Data Siswa");
   }
 }
 

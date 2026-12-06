@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Prisma, Role } from "@/generated/prisma/client";
+import { Prisma } from "@/generated/prisma/client";
 import {
   ForbiddenError,
   hashPassword,
@@ -9,7 +9,11 @@ import {
   UnauthorizedError,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
-import { deleteFile } from "@/lib/storage";
+import {
+  countOtherActiveAdmins,
+  safeDeleteUserAccount,
+  safeToggleUserActiveStatus,
+} from "@/lib/user-lifecycle";
 import {
   createStaffUserSchema,
   updateUserIdentifierSchema,
@@ -60,16 +64,6 @@ function revalidateAdminUserPaths() {
   revalidatePath("/staff");
   revalidatePath("/staff/teachers");
   revalidatePath("/staff/students");
-}
-
-async function countOtherActiveAdmins(excludeUserId: string): Promise<number> {
-  return prisma.user.count({
-    where: {
-      id: { not: excludeUserId },
-      isActive: true,
-      roles: { has: Role.ADMIN },
-    },
-  });
 }
 
 export async function createStaffUserAction(
@@ -258,38 +252,15 @@ export async function toggleStaffUserStatusAction(
 ): Promise<AdminUserActionResult> {
   try {
     const admin = await requireRole(["ADMIN"]);
-
-    if (userId === admin.id) {
-      return {
-        success: false,
-        error: "Anda tidak dapat menonaktifkan akun Anda sendiri.",
-      };
-    }
-
-    const target = await prisma.user.findUnique({
-      where: { id: userId },
-      select: { id: true, isActive: true, roles: true },
+    const result = await safeToggleUserActiveStatus({
+      targetUserId: userId,
+      actorUserId: admin.id,
+      actorIsAdmin: true,
     });
 
-    if (!target) {
-      return { success: false, error: "Akun pengguna tidak ditemukan." };
+    if (!result.success) {
+      return result;
     }
-
-    if (target.isActive && target.roles.includes("ADMIN")) {
-      const otherActiveAdmins = await countOtherActiveAdmins(userId);
-      if (otherActiveAdmins === 0) {
-        return {
-          success: false,
-          error:
-            "Tidak dapat menonaktifkan satu-satunya akun ADMIN yang aktif.",
-        };
-      }
-    }
-
-    await prisma.user.update({
-      where: { id: userId },
-      data: { isActive: !target.isActive },
-    });
 
     revalidateAdminUserPaths();
     return { success: true };
@@ -303,87 +274,14 @@ export async function deleteStaffUserAction(
 ): Promise<AdminUserActionResult> {
   try {
     const admin = await requireRole(["ADMIN"]);
-
-    if (userId === admin.id) {
-      return {
-        success: false,
-        error: "Anda tidak dapat menghapus akun Anda sendiri.",
-      };
-    }
-
-    const target = await prisma.user.findUnique({
-      where: { id: userId },
-      select: {
-        id: true,
-        isActive: true,
-        roles: true,
-        imagePublicId: true,
-        _count: {
-          select: {
-            uploadedDocumentations: true,
-          },
-        },
-        teacherProfile: {
-          select: {
-            _count: {
-              select: { schedules: true },
-            },
-          },
-        },
-        studentProfile: {
-          select: {
-            _count: {
-              select: {
-                scheduleItems: true,
-                academicHistories: true,
-              },
-            },
-          },
-        },
-      },
+    const result = await safeDeleteUserAccount({
+      targetUserId: userId,
+      actorUserId: admin.id,
+      actorIsAdmin: true,
     });
 
-    if (!target) {
-      return { success: false, error: "Akun pengguna tidak ditemukan." };
-    }
-
-    if (target.isActive && target.roles.includes("ADMIN")) {
-      const otherActiveAdmins = await countOtherActiveAdmins(userId);
-      if (otherActiveAdmins === 0) {
-        return {
-          success: false,
-          error: "Tidak dapat menghapus satu-satunya akun ADMIN yang aktif.",
-        };
-      }
-    }
-
-    const docsCount = target._count.uploadedDocumentations;
-    const teacherSchedulesCount = target.teacherProfile?._count.schedules ?? 0;
-    const studentSessionsCount =
-      target.studentProfile?._count.scheduleItems ?? 0;
-    const studentHistoriesCount =
-      target.studentProfile?._count.academicHistories ?? 0;
-
-    const totalHistoricalRefs =
-      docsCount +
-      teacherSchedulesCount +
-      studentSessionsCount +
-      studentHistoriesCount;
-
-    if (totalHistoricalRefs > 0) {
-      return {
-        success: false,
-        error:
-          "Akun ini sudah memiliki riwayat data (dokumentasi/jadwal/riwayat akademik) sehingga tidak dapat dihapus permanen. Gunakan opsi Nonaktifkan Akun.",
-      };
-    }
-
-    await prisma.user.delete({ where: { id: userId } });
-
-    if (target.imagePublicId) {
-      await deleteFile(target.imagePublicId, "image").catch((storageErr) => {
-        console.error("Gagal menghapus avatar user di storage:", storageErr);
-      });
+    if (!result.success) {
+      return result;
     }
 
     revalidateAdminUserPaths();

@@ -11,6 +11,10 @@ import {
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import {
+  safeDeleteUserAccount,
+  safeToggleUserActiveStatus,
+} from "@/lib/user-lifecycle";
+import {
   createTeacherSchema,
   teacherRateSchema,
   updateTeacherSchema,
@@ -287,29 +291,66 @@ export async function toggleTeacherStatusAction(
   teacherId: string
 ): Promise<TeacherActionResult> {
   try {
-    await requireRole(["ADMIN", "STAFF"]);
+    const actor = await requireRole(["ADMIN", "STAFF"]);
 
     const existing = await prisma.teacherProfile.findUnique({
       where: { id: teacherId },
-      select: {
-        userId: true,
-        user: { select: { isActive: true } },
-      },
+      select: { userId: true },
     });
 
     if (!existing) {
       return { success: false, error: "Data guru tidak ditemukan." };
     }
 
-    await prisma.user.update({
-      where: { id: existing.userId },
-      data: { isActive: !existing.user.isActive },
+    const result = await safeToggleUserActiveStatus({
+      targetUserId: existing.userId,
+      actorUserId: actor.id,
+      actorIsAdmin: actor.roles.includes("ADMIN"),
     });
 
+    if (!result.success) {
+      return result;
+    }
+
     revalidateTeacherPaths();
+    revalidatePath("/staff/users");
     return { success: true };
   } catch (error) {
     return handleTeacherError(error, "Status Akun Guru");
+  }
+}
+
+export async function deleteTeacherAction(
+  teacherId: string
+): Promise<TeacherActionResult> {
+  try {
+    const actor = await requireRole(["ADMIN", "STAFF"]);
+
+    const existing = await prisma.teacherProfile.findUnique({
+      where: { id: teacherId },
+      select: { userId: true },
+    });
+
+    if (!existing) {
+      return { success: false, error: "Data guru tidak ditemukan." };
+    }
+
+    const result = await safeDeleteUserAccount({
+      targetUserId: existing.userId,
+      actorUserId: actor.id,
+      actorIsAdmin: actor.roles.includes("ADMIN"),
+    });
+
+    if (!result.success) {
+      return result;
+    }
+
+    revalidateTeacherPaths();
+    revalidatePath("/staff/users");
+    revalidatePath("/staff/payroll");
+    return { success: true };
+  } catch (error) {
+    return handleTeacherError(error, "Data Guru");
   }
 }
 
