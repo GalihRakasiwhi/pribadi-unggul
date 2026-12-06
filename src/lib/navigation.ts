@@ -14,12 +14,20 @@ export type NavIconKey =
   | "bar-chart"
   | "user";
 
+export type NavGroupKey = "UTAMA" | "AKADEMIK" | "OPERASIONAL";
+
 export interface NavItem {
   label: string;
   href: string;
   icon: NavIconKey;
   description: string;
   enabled: boolean;
+  group?: NavGroupKey;
+}
+
+export interface NavGroup {
+  label: string | null;
+  items: NavItem[];
 }
 
 const STAFF_NAV_ITEMS: NavItem[] = [
@@ -29,41 +37,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     icon: "layout-dashboard",
     description: "Ringkasan operasional dan status modul bimbel.",
     enabled: true,
-  },
-  {
-    label: "Siswa",
-    href: "/staff/students",
-    icon: "users",
-    description: "Kelola data siswa, target sesi bulanan, dan akun.",
-    enabled: true,
-  },
-  {
-    label: "Guru",
-    href: "/staff/teachers",
-    icon: "graduation-cap",
-    description: "Kelola data pengajar, mapel, jenjang, dan tarif.",
-    enabled: true,
-  },
-  {
-    label: "Sekolah",
-    href: "/staff/schools",
-    icon: "school",
-    description: "Master data sekolah asal untuk analisis potensi.",
-    enabled: true,
-  },
-  {
-    label: "Mapel & Jenjang",
-    href: "/staff/academics",
-    icon: "book-open",
-    description: "Master mata pelajaran dan tingkatan kelas.",
-    enabled: true,
-  },
-  {
-    label: "Slot Sesi",
-    href: "/staff/session-times",
-    icon: "clock",
-    description: "Pengaturan jam dan slot waktu pertemuan.",
-    enabled: true,
+    group: "UTAMA",
   },
   {
     label: "Jadwal Dinamis",
@@ -71,6 +45,47 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     icon: "calendar",
     description: "Penjadwalan sesi privat per guru, mapel, dan siswa.",
     enabled: true,
+    group: "UTAMA",
+  },
+  {
+    label: "Siswa",
+    href: "/staff/students",
+    icon: "users",
+    description: "Kelola data siswa, target sesi bulanan, dan akun.",
+    enabled: true,
+    group: "AKADEMIK",
+  },
+  {
+    label: "Guru",
+    href: "/staff/teachers",
+    icon: "graduation-cap",
+    description: "Kelola data pengajar, mapel, jenjang, dan tarif.",
+    enabled: true,
+    group: "AKADEMIK",
+  },
+  {
+    label: "Mapel & Jenjang",
+    href: "/staff/academics",
+    icon: "book-open",
+    description: "Master mata pelajaran dan tingkatan kelas.",
+    enabled: true,
+    group: "AKADEMIK",
+  },
+  {
+    label: "Sekolah",
+    href: "/staff/schools",
+    icon: "school",
+    description: "Master data sekolah asal untuk analisis potensi.",
+    enabled: true,
+    group: "AKADEMIK",
+  },
+  {
+    label: "Slot Sesi",
+    href: "/staff/session-times",
+    icon: "clock",
+    description: "Pengaturan jam dan slot waktu pertemuan.",
+    enabled: true,
+    group: "AKADEMIK",
   },
   {
     label: "Rekap Upah Guru",
@@ -78,6 +93,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     icon: "wallet",
     description: "Rekapitulasi honor mengajar berdasarkan jenjang & tahun.",
     enabled: true,
+    group: "OPERASIONAL",
   },
   {
     label: "Dokumentasi",
@@ -85,6 +101,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     icon: "camera",
     description: "Unggah dan arsip dokumentasi kegiatan bimbel.",
     enabled: true,
+    group: "OPERASIONAL",
   },
   {
     label: "Profil Saya",
@@ -92,6 +109,7 @@ const STAFF_NAV_ITEMS: NavItem[] = [
     icon: "user",
     description: "Perbarui data pribadi, jabatan staff, dan foto profil.",
     enabled: true,
+    group: "OPERASIONAL",
   },
 ];
 
@@ -164,6 +182,7 @@ const ADMIN_ONLY_STAFF_NAV_ITEM: NavItem = {
   icon: "users",
   description: "Tambah akun staff, ubah role, nonaktifkan, atau hapus akun.",
   enabled: true,
+  group: "OPERASIONAL",
 };
 
 export function getNavItemsByRole(role: Role): NavItem[] {
@@ -177,4 +196,19 @@ export function getNavItemsByRole(role: Role): NavItem[] {
     case "STUDENT":
       return STUDENT_NAV_ITEMS;
   }
+}
+
+const STAFF_GROUP_ORDER: NavGroupKey[] = ["UTAMA", "AKADEMIK", "OPERASIONAL"];
+
+export function getNavGroupsByRole(role: Role): NavGroup[] {
+  const items = getNavItemsByRole(role);
+
+  if (role !== "ADMIN" && role !== "STAFF") {
+    return [{ label: null, items }];
+  }
+
+  return STAFF_GROUP_ORDER.map((groupKey) => ({
+    label: groupKey,
+    items: items.filter((item) => item.group === groupKey),
+  })).filter((group) => group.items.length > 0);
 }
