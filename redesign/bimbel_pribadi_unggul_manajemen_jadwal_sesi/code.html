@@ -1,0 +1,662 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bimbel Pribadi Unggul — Manajemen Jadwal Sesi</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1172BA',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#E9F1FF',
+        'on-primary-soft': '#00497C',
+        'secondary-teal': '#00A99D',
+        'on-secondary-teal': '#00201D',
+        'secondary-soft': '#E6F7F5',
+        'on-secondary-soft': '#00504A',
+        'warm-orange': '#F79226',
+        'on-warm-orange': '#2E1500',
+        'tertiary-soft': '#FFEEE2',
+        'on-tertiary-soft': '#6C3A00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-soft': '#FFEDEA',
+        'on-error-soft': '#93000A',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#475569',
+        'on-surface-muted': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'metric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'metric-lg': ['30px', { lineHeight: '36px', letterSpacing: '-0.6px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] w-full flex bg-surface relative" data-stitch-vh="min-h-[1024px]===min-h-screen">
+    <div id="page-shell" aria-hidden="true" inert class="min-h-[1024px] w-full flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Left Collapsible Sidebar (260px) — Identical Shell -->
+    <aside id="app-sidebar" class="w-[260px] shrink-0 bg-surface-card border-r border-outline-variant min-h-[1024px] flex flex-col justify-between transition-[width] duration-state-change ease-state-change" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-16 px-lg border-b border-outline-variant flex items-center justify-between gap-sm">
+          <div class="flex items-center gap-md min-w-0">
+            <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAyNi4wLjMsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjxzdmcgdmVyc2lvbj0iMS4xIiBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeD0iMHB4IiB5PSIwcHgiDQoJIHZpZXdCb3g9IjAgMCA1MTIgMjk4LjYiIHN0eWxlPSJlbmFibGUtYmFja2dyb3VuZDpuZXcgMCAwIDUxMiAyOTguNjsiIHhtbDpzcGFjZT0icHJlc2VydmUiPg0KPHN0eWxlIHR5cGU9InRleHQvY3NzIj4NCgkuc3Qwe2ZpbGw6dXJsKCNTVkdJRF8xXyk7fQ0KCS5zdDF7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDQ5OTAxODc4NzIzMDM4MzQzOTgwMDAwMDE3MzMxNTkxODEwMDIwNDM5OTc3Xyk7fQ0KCS5zdDJ7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDMzMzYyODczNDI5NDI5MjM5NzQwMDAwMDA3ODc2MjU5MjU5NzAyMzczMDE3Xyk7fQ0KCS5zdDN7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDY0MzExOTQ1NTAwMzQ3MzM2MzEwMDAwMDA4Njk5MjEzNjk4NDM4MTcwNTUxXyk7fQ0KCS5zdDR7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMTgxMDQ4MzEyNjcxNDQ3MzQ2MDUwMDAwMDE1ODIzOTIxMDEzMDM5NzA5MzMyXyk7fQ0KCS5zdDV7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDI5MDM4Mjg2MDYzMTE5MzA1OTMwMDAwMDAzMjY2NDIxNDQ4MTIwOTQxOTg5Xyk7fQ0KCS5zdDZ7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDk4OTA3OTE5NzAzNDUzMzc3MzQwMDAwMDAwODkzOTczNzIyMTcwNjc4MTc2Xyk7fQ0KCS5zdDd7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDEyNDQ1NDM5Nzg5MTIyMzM5MjgwMDAwMDE2NDk3NjUxNzM5NTIyODQwNDg2Xyk7fQ0KCS5zdDh7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDYyOTEzODg4NTk3OTUwODAyMTAwMDAwMDEzMDAwMjcwNDUxOTYxNzg0NzExXyk7fQ0KCS5zdDl7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMTI4NDc1MjA1ODUyNjc2MDIzNzkwMDAwMDEwNDc3NDE1MTMxOTk1MTMzODYyXyk7fQ0KCS5zdDEwe2ZpbGw6dXJsKCNTVkdJRF8wMDAwMDAyNTQzMDA4NTYxNTUxMDA2ODAxMDAwMDAxMTk1ODY0NDM3NjA0NDk1NjMwNF8pO30NCjwvc3R5bGU+DQo8Zz4NCgk8Zz4NCgkJPGc+DQoJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzFfIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjQxMy40ODciIHkxPSIyMzEuNzg4MiIgeDI9IjQxMi40NDI5IiB5Mj0iMjMyLjkyODciPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiMwMEE5OUQiLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjk5NDQiIHN0eWxlPSJzdG9wLWNvbG9yOiMxMTcyQkEiLz4NCgkJCTwvbGluZWFyR3JhZGllbnQ+DQoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNDEyLjUsMjMyLjJjMC40LDAsMC44LDAsMS4yLDBDNDEzLjMsMjMyLjIsNDEyLjksMjMyLjIsNDEyLjUsMjMyLjJ6Ii8+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMTQ3OTQxODQyMjg2MDE0MDIyODMwMDAwMDE3NjkxNjcyODA3MzA3ODMzNTA2XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSI0MTIuMjIzMSIgeTE9IjIzMS44MTEyIiB4Mj0iNDExLjIzNDUiIHkyPSIyMzIuODkxIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDE0Nzk0MTg0MjI4NjAxNDAyMjgzMDAwMDAxNzY5MTY3MjgwNzMwNzgzMzUwNl8pOyIgZD0iTTQxMS4yLDIzMi4yYzAuNCwwLDAuOCwwLDEuMiwwDQoJCQkJQzQxMi4xLDIzMi4yLDQxMS42LDIzMi4yLDQxMS4yLDIzMi4yeiIvPg0KCQkJDQoJCQkJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8wMDAwMDE1MDA4NDg3NjE3NzYwMjU3OTAwMDAwMDAwMDA3OTgyMTI3ODM4ODk3NTAwM18iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNTk0LjI1NzgiIHkxPSIyLjkyMTIiIHgyPSIyNDIuNDA1NCIgeTI9IjM4Ny4yNTIzIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDE1MDA4NDg3NjE3NzYwMjU3OTAwMDAwMDAwMDA3OTgyMTI3ODM4ODk3NTAwM18pOyIgZD0iTTQ3OC44LDBjLTE4LjMsMC0zMy4yLDE0LjktMzMuMiwzMy4yDQoJCQkJdjE2NS45YzAsMTYuOS0xMi43LDMwLjktMjkuMSwzMi45djY2LjVjLTEuNCwwLjEtMi43LDAuMS00LjEsMC4xYzU1LDAsOTkuNS00NC42LDk5LjUtOTkuNVYwSDQ3OC44eiIvPg0KCQkJDQoJCQkJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8wMDAwMDA1MjEwMTQwNjgzMTc5OTA0NTI1MDAwMDAwNDYwMzA0NTE4NjIxNjk1NzM3NV8iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNDYxLjc0OSIgeTE9IjQxLjEwODYiIHgyPSIyMDQuMzgwNSIgeTI9IjMyMi4yMzQyIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDA1MjEwMTQwNjgzMTc5OTA0NTI1MDAwMDAwNDYwMzA0NTE4NjIxNjk1NzM3NV8pOyIgZD0iTTQwOC40LDIzMmMtMTYuNC0yLTI5LjEtMTYtMjkuMS0zMi45DQoJCQkJVjMzLjJjMC0xOC4zLTE0LjktMzMuMi0zMy4yLTMzLjJoLTMzLjJsMCwxOTkuMWMwLDU1LDQ0LjYsOTkuNSw5OS41LDk5LjVoMGMtMS40LDAtMi43LDAtNC4xLTAuMVYyMzJ6Ii8+DQoJCTwvZz4NCgkJPGc+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMDY3MTk1OTYyNjI0NDA4Nzc3NDQwMDAwMDAyODY4MzEzMjM4NDAyOTAxMzg5XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIyMzMuMDIyNyIgeTE9Ijk5LjI3MSIgeDI9IjIzMS44NTU1IiB5Mj0iMTAwLjU0NiI+DQoJCQkJPHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6IzAwQTk5RCIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAuOTk0NCIgc3R5bGU9InN0b3AtY29sb3I6IzExNzJCQSIvPg0KCQkJPC9saW5lYXJHcmFkaWVudD4NCgkJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMDAwMDAwNjcxOTU5NjI2MjQ0MDg3Nzc0NDAwMDAwMDI4NjgzMTMyMzg0MDI5MDEzODlfKTsiIGQ9Ik0yMzIuMiwxMDAuOGMwLTAuNCwwLTAuOCwwLTEuMg0KCQkJCUMyMzIuMiw5OS45LDIzMi4yLDEwMC40LDIzMi4yLDEwMC44eiIvPg0KCQkJDQoJCQkJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8wMDAwMDE1MTUzNDQxODQzMjQ2NDMzMTg3MDAwMDAxMTkxNjIzMzA2OTg0NzIwMzIwM18iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iMjMyLjk4NjUiIHkxPSI5OC4wNzI5IiB4Mj0iMjMxLjg3MTkiIHkyPSI5OS4yOTA0Ij4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDE1MTUzNDQxODQzMjQ2NDMzMTg3MDAwMDAxMTkxNjIzMzA2OTg0NzIwMzIwM18pOyIgZD0iTTIzMi4yLDk5LjVjMC0wLjQsMC0wLjgsMC0xLjINCgkJCQlDMjMyLjIsOTguNywyMzIuMiw5OS4xLDIzMi4yLDk5LjV6Ii8+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMTQwNzI1MTUwNDIxNDc4OTI5MjAwMDAwMDA0NjEzMzc3MTIwNDkzNTMxMzE3XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIzMTYuNjg3MyIgeTE9Ii0xMzMuMDgwNiIgeDI9IjcxLjk3NTMiIHkyPSIxMzQuMjIwMiI+DQoJCQkJPHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6IzAwQTk5RCIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAuOTk0NCIgc3R5bGU9InN0b3AtY29sb3I6IzExNzJCQSIvPg0KCQkJPC9saW5lYXJHcmFkaWVudD4NCgkJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMDAwMDAxNDA3MjUxNTA0MjE0Nzg5MjkyMDAwMDAwMDQ2MTMzNzcxMjA0OTM1MzEzMTdfKTsiIGQ9Ik0zMy4yLDY2LjRsMTY1LjksMA0KCQkJCWMxNi45LDAsMzAuOSwxMi43LDMyLjksMjkuMWg2Ni41YzAuMSwxLjQsMC4xLDIuNywwLjEsNC4xYzAtNTUtNDQuNi05OS41LTk5LjUtOTkuNUwwLDB2MzMuMkMwLDUxLjUsMTQuOSw2Ni40LDMzLjIsNjYuNHoiLz4NCgkJCQ0KCQkJCTxsaW5lYXJHcmFkaWVudCBpZD0iU1ZHSURfMDAwMDAwODMwNDc5MDY2MDkzMjM0NTExMjAwMDAwMTA2MTUyMDQyNjM3MTgwMTE4MzBfIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9Ijk3LjY3NiIgeTE9IjkxLjkwNjEiIHgyPSItNC41MDE2IiB5Mj0iMjAzLjUxNTQiPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiMwMEE5OUQiLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjk5NDQiIHN0eWxlPSJzdG9wLWNvbG9yOiMxMTcyQkEiLz4NCgkJCTwvbGluZWFyR3JhZGllbnQ+DQoJCQk8cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDgzMDQ3OTA2NjA5MzIzNDUxMTIwMDAwMDEwNjE1MjA0MjYzNzE4MDExODMwXyk7IiBkPSJNNDEuMywxNDEuMmMwLTQuMywzLjEtNy44LDcuMi04LjVIMzMuMg0KCQkJCUMxNC45LDEzMi43LDAsMTQ3LjYsMCwxNjUuOXYzMy4yaDQxLjNWMTQxLjJ6Ii8+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMTAzOTU0NTI3NTMzNDY2NjM3ODYwMDAwMDAyNjgzNjkxMTM1NDEwNDY1OTI3XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIzNzEuNTQ2MSIgeTE9Ii00NS44OTYxIiB4Mj0iMTE4LjY1OTIiIHkyPSIyMzAuMzM0MiI+DQoJCQkJPHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6IzAwQTk5RCIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAuOTk0NCIgc3R5bGU9InN0b3AtY29sb3I6IzExNzJCQSIvPg0KCQkJPC9saW5lYXJHcmFkaWVudD4NCgkJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMDAwMDAxMDM5NTQ1Mjc1MzM0NjY2Mzc4NjAwMDAwMDI2ODM2OTExMzU0MTA0NjU5MjdfKTsiIGQ9Ik0yMzIsMTAzLjZjLTIsMTYuNC0xNiwyOS4xLTMyLjksMjkuMQ0KCQkJCWwtODMuOSwwYy00LDAuNS03LjIsMy44LTcuNCw3LjloLTAuMXY1OC40aDkxLjRjNTUsMCw5OS41LTQ0LjYsOTkuNS05OS41djBjMCwxLjQsMCwyLjctMC4xLDQuMUgyMzJ6Ii8+DQoJCTwvZz4NCgkJPGc+DQoJCQkNCgkJCQk8cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMDMwNDUyMzk2NjE5NzgyNzAwNTYwMDAwMDEzNzg0MzE4NjA1ODMwNDA3MDYxXyIgY3g9IjY3LjE2NjUiIGN5PSIyODcuODAxMSIgcj0iMTkzLjExNzQiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoMC45OTg5IDAgMCAwLjk5ODkgMC4yNzkzIDAuMjM4NCkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojRUMyMjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC4xMTQ2IiBzdHlsZT0ic3RvcC1jb2xvcjojRUU0NjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC4yODI4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjE2NjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC40NTQ4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjQ3QjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC42Mjk1IiBzdHlsZT0ic3RvcC1jb2xvcjojRjY4ODI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC44MDkiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNzkwMjYiLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIxIiBzdHlsZT0ic3RvcC1jb2xvcjojRjc5MjI2Ii8+DQoJCQk8L3JhZGlhbEdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDAzMDQ1MjM5NjYxOTc4MjcwMDU2MDAwMDAxMzc4NDMxODYwNTgzMDQwNzA2MV8pOyIgZD0iTTg2LjYsMjk3LjRsLTE1LjgtOS4zDQoJCQkJYy0yLjctMS42LTYtMS42LTguNywwbC0xNS44LDkuM2MtNS43LDMuNC0xMy0wLjgtMTMtNy40VjE0MS4yYzAtNC44LDMuOS04LjYsOC42LTguNmg1Ny43VjI5MEM5OS41LDI5Ni42LDkyLjMsMzAwLjgsODYuNiwyOTcuNA0KCQkJCXoiLz4NCgkJCQ0KCQkJCTxyYWRpYWxHcmFkaWVudCBpZD0iU1ZHSURfMDAwMDAwMzQwNTE3Mzg4MDk5NTEwNjExMTAwMDAwMTA4NzM0NTM0MDE3NTI1ODM1NjdfIiBjeD0iNjcuMTY2NSIgY3k9IjI4Ny44MDExIiByPSIxOTMuMTE3NCIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgwLjk5ODkgMCAwIDAuOTk4OSAwLjI3OTMgMC4yMzg0KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiNFQzIyMjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjExNDYiIHN0eWxlPSJzdG9wLWNvbG9yOiNFRTQ2MjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjI4MjgiIHN0eWxlPSJzdG9wLWNvbG9yOiNGMTY2MjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjQ1NDgiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNDdCMjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjYyOTUiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNjg4MjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjgwOSIgc3R5bGU9InN0b3AtY29sb3I6I0Y3OTAyNiIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjEiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNzkyMjYiLz4NCgkJCTwvcmFkaWFsR3JhZGllbnQ+DQoJCQk8cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDM0MDUxNzM4ODA5OTUxMDYxMTEwMDAwMDEwODczNDUzNDAxNzUyNTgzNTY3Xyk7IiBkPSJNMTA3LjYsMTMyLjZMMTA3LjYsMTMyLjZsLTgtMC4xdjhoMC4xDQoJCQkJQzk5LjksMTM2LjMsMTAzLjMsMTMyLjksMTA3LjYsMTMyLjZ6Ii8+DQoJCTwvZz4NCgk8L2c+DQo8L2c+DQo8L3N2Zz4NCg==" alt="Logo PU" class="h-7 w-auto object-contain shrink-0">
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-headline text-title-md text-on-surface truncate" data-design-text-token="title-md">Pribadi Unggul</span>
+              <span class="font-body text-label-sm text-on-surface-muted truncate" data-design-text-token="label-sm">Portal Operasional</span>
+            </div>
+          </div>
+          <button id="sidebar-toggle" type="button" aria-label="Ciutkan sidebar" class="w-7 h-7 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change shrink-0">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dock_to_right</span>
+          </button>
+        </div>
+
+        <!-- Grouped Navigation -->
+        <nav class="p-md flex flex-col gap-lg" aria-label="Navigasi utama">
+          <!-- Group: UTAMA -->
+          <div class="flex flex-col gap-xs">
+            <span class="sidebar-label px-md py-xs font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+              UTAMA
+            </span>
+            <a href="#dashboard" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">dashboard</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Dashboard</span>
+            </a>
+            <a href="#jadwal-sesi" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-primary-soft text-on-primary-soft font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">calendar_month</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Jadwal Sesi</span>
+            </a>
+          </div>
+
+          <!-- Group: AKADEMIK -->
+          <div class="flex flex-col gap-xs">
+            <span class="sidebar-label px-md py-xs font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+              AKADEMIK
+            </span>
+            <a href="#siswa" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">groups</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Siswa</span>
+            </a>
+            <a href="#guru" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">school</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Guru</span>
+            </a>
+            <a href="#mata-pelajaran" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">menu_book</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Mata Pelajaran</span>
+            </a>
+            <a href="#sekolah" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">apartment</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Sekolah</span>
+            </a>
+            <a href="#slot-waktu" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">schedule</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Slot Waktu</span>
+            </a>
+          </div>
+
+          <!-- Group: OPERASIONAL -->
+          <div class="flex flex-col gap-xs">
+            <span class="sidebar-label px-md py-xs font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+              OPERASIONAL
+            </span>
+            <a href="#upah-guru" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">payments</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Upah Guru</span>
+            </a>
+            <a href="#dokumentasi" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">description</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Dokumentasi</span>
+            </a>
+            <a href="#manajemen-user" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">manage_accounts</span>
+              <span class="sidebar-label truncate" data-design-text-token="label-lg">Manajemen User</span>
+            </a>
+          </div>
+        </nav>
+      </div>
+
+      <!-- Bottom Profile & Role Switcher Card -->
+      <div class="p-md border-t border-outline-variant">
+        <div class="p-md rounded-md bg-surface border border-outline-variant flex flex-col gap-md">
+          <div class="flex items-center gap-md min-w-0">
+            <span class="w-9 h-9 rounded-full bg-primary-soft text-on-primary-soft flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">
+              BS
+            </span>
+            <div class="sidebar-label flex flex-col min-w-0">
+              <span class="font-label text-label-lg text-on-surface truncate" data-design-text-token="label-lg">Budi Santoso</span>
+              <span class="font-body text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">Admin &amp; Pengajar</span>
+            </div>
+          </div>
+
+          <button id="role-switcher" type="button" class="sidebar-label w-full px-md py-xs rounded-full bg-surface-card border border-outline-variant hover:border-primary text-on-surface-subtle hover:text-primary flex items-center justify-center gap-xs font-label text-label-md transition-colors duration-state-change">
+            <span id="role-label" data-design-text-token="label-md">Mode: Staff ⇄ Guru</span>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Minimal Top Header Bar -->
+      <header class="h-16 px-xl bg-surface-card border-b border-outline-variant flex items-center justify-between gap-lg shrink-0">
+        <div class="flex items-center gap-md min-w-0">
+          <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">
+            Manajemen Jadwal Sesi
+          </h1>
+          <span class="h-4 w-px bg-outline-variant hidden sm:inline-block"></span>
+          <span class="font-body text-body-sm text-on-surface-muted hidden sm:inline-block" data-design-text-token="body-sm">
+            Minggu, 6 Desember 2026
+          </span>
+        </div>
+
+        <div class="flex items-center gap-md shrink-0">
+          <button id="btn-header-buat-jadwal" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" type="button" class="inline-flex items-center justify-center gap-sm px-lg py-sm rounded bg-primary text-on-primary shadow-sm hover:opacity-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 transition-opacity duration-state-change ease-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Buat Jadwal</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Content Area -->
+      <main class="flex-1 p-xl flex flex-col gap-xl max-w-[1440px] w-full">
+
+        <!-- Filter Toolbar Card -->
+        <section aria-label="Filter dan Pencarian Jadwal" class="bg-surface-card border border-outline-variant rounded-lg p-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col gap-md">
+          <div class="flex flex-wrap items-center justify-between gap-md">
+            <!-- Left Controls: Date Selector, Level Pills, Teacher Select, Search -->
+            <div class="flex flex-wrap items-center gap-md flex-1 min-w-0">
+              <!-- Date Range / Month Selector -->
+              <div class="relative">
+                <span class="material-symbols-outlined text-[17px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">date_range</span>
+                <select aria-label="Pilih rentang tanggal" class="pl-9 pr-8 py-sm rounded border border-outline-variant bg-surface font-label text-label-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                  <option selected>7 – 13 Des 2026</option>
+                  <option>Desember 2026</option>
+                  <option>14 – 20 Des 2026</option>
+                </select>
+              </div>
+
+              <!-- Level Filter Pills -->
+              <div class="flex items-center gap-xs p-xs rounded bg-surface border border-outline-variant" role="group" aria-label="Filter jenjang">
+                <button type="button" class="px-md py-xs rounded-sm bg-primary text-on-primary font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">Semua</button>
+                <button type="button" class="px-md py-xs rounded-sm text-on-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">SD</button>
+                <button type="button" class="px-md py-xs rounded-sm text-on-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">SMP</button>
+                <button type="button" class="px-md py-xs rounded-sm text-on-surface-subtle hover:text-on-surface font-label text-label-md transition-colors duration-state-change" data-design-text-token="label-md">SMA</button>
+              </div>
+
+              <!-- Teacher Dropdown Filter -->
+              <select aria-label="Filter pengajar" class="px-3 py-sm rounded border border-outline-variant bg-surface font-body text-body-sm text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                <option selected>Semua Pengajar</option>
+                <option>Ibu Ratna Dewi</option>
+                <option>Budi Raharjo</option>
+                <option>Siti Aminah</option>
+                <option>Dimas Pratama</option>
+              </select>
+
+              <!-- Search Input -->
+              <div class="relative flex-1 min-w-[200px]">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input type="text" placeholder="Cari jadwal, mapel, atau siswa..." class="w-full pl-9 pr-3 py-sm rounded border border-outline-variant bg-surface font-body text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+            </div>
+
+            <!-- Right Controls: View Toggle & + Jadwal Baru -->
+            <div class="flex items-center gap-md shrink-0">
+              <div class="flex items-center gap-xs p-xs rounded bg-surface border border-outline-variant" role="group" aria-label="Tampilan jadwal">
+                <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm text-on-surface-subtle hover:text-on-surface font-label text-label-md" data-design-text-token="label-md">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">view_list</span>
+                  <span>Daftar</span>
+                </button>
+                <button type="button" class="inline-flex items-center gap-xs px-sm py-xs rounded-sm bg-surface-card text-primary shadow-sm border border-outline-variant font-label text-label-md" data-design-text-token="label-md">
+                  <span class="material-symbols-outlined text-[16px]" aria-hidden="true">grid_view</span>
+                  <span>Kartu</span>
+                </button>
+              </div>
+
+              <button id="btn-toolbar-jadwal-baru" type="button" class="inline-flex items-center justify-center gap-xs px-lg py-sm rounded bg-primary text-on-primary shadow-sm hover:opacity-95 font-label text-label-lg transition-opacity duration-state-change">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+                <span data-design-text-token="label-lg">Jadwal Baru</span>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Schedule Area: Grouped Schedule Cards by Date -->
+        <section aria-label="Daftar Jadwal Sesi" class="flex flex-col gap-xl">
+
+          <!-- Date Group 1: Senin, 7 Desember 2026 -->
+          <div class="flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">
+                Senin, 7 Desember 2026
+              </h2>
+              <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">
+                3 Sesi Terjadwal
+              </span>
+            </div>
+
+            <div class="flex flex-col gap-md">
+              <!-- Session Card 1: SMP (Blue Left Accent Stripe) -->
+              <article class="bg-surface-card border border-outline-variant rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex items-stretch hover:border-outline transition-colors duration-state-change">
+                <div class="w-1.5 bg-primary shrink-0" aria-hidden="true"></div>
+                <div class="flex-1 p-lg flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-lg min-w-0">
+                    <div class="px-md py-sm rounded bg-surface border border-outline-variant shrink-0">
+                      <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">15:00 – 16:30</span>
+                    </div>
+
+                    <div class="flex flex-col gap-xs min-w-0">
+                      <div class="flex items-center gap-sm">
+                        <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Fisika — SMP</h3>
+                        <span class="px-sm py-xs rounded-sm bg-primary-soft text-on-primary-soft font-label text-label-sm" data-design-text-token="label-sm">SMP</span>
+                      </div>
+                      <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                        Pengajar: Ibu Ratna Dewi
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between lg:justify-end gap-lg">
+                    <!-- Student Chips -->
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Andi Pratama</span>
+                      <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Siti Rahma</span>
+                      <span class="px-sm py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-md tabular-nums" data-design-text-token="label-md">+1 lainnya</span>
+                    </div>
+
+                    <div class="flex items-center gap-md shrink-0">
+                      <span class="inline-flex items-center px-md py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-md" data-design-text-token="label-md">
+                        Terjadwal
+                      </span>
+                      <button type="button" aria-label="Edit atau lihat detail Fisika SMP" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Session Card 2: SD (Teal Left Accent Stripe) -->
+              <article class="bg-surface-card border border-outline-variant rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex items-stretch hover:border-outline transition-colors duration-state-change">
+                <div class="w-1.5 bg-secondary-teal shrink-0" aria-hidden="true"></div>
+                <div class="flex-1 p-lg flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-lg min-w-0">
+                    <div class="px-md py-sm rounded bg-surface border border-outline-variant shrink-0">
+                      <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">13:30 – 15:00</span>
+                    </div>
+
+                    <div class="flex flex-col gap-xs min-w-0">
+                      <div class="flex items-center gap-sm">
+                        <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Bahasa Inggris — SD</h3>
+                        <span class="px-sm py-xs rounded-sm bg-secondary-soft text-on-secondary-soft font-label text-label-sm" data-design-text-token="label-sm">SD</span>
+                      </div>
+                      <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                        Pengajar: Siti Aminah, M.Pd.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between lg:justify-end gap-lg">
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Siti Aisyah</span>
+                      <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Bima Sakti</span>
+                    </div>
+
+                    <div class="flex items-center gap-md shrink-0">
+                      <span class="inline-flex items-center px-md py-xs rounded-full bg-secondary-soft text-on-secondary-soft font-label text-label-md" data-design-text-token="label-md">
+                        Selesai
+                      </span>
+                      <button type="button" aria-label="Edit atau lihat detail Bahasa Inggris SD" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+
+              <!-- Session Card 3: SMA (Orange Left Accent Stripe) -->
+              <article class="bg-surface-card border border-outline-variant rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex items-stretch hover:border-outline transition-colors duration-state-change">
+                <div class="w-1.5 bg-warm-orange shrink-0" aria-hidden="true"></div>
+                <div class="flex-1 p-lg flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
+                  <div class="flex flex-col sm:flex-row sm:items-center gap-lg min-w-0">
+                    <div class="px-md py-sm rounded bg-surface border border-outline-variant shrink-0">
+                      <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">18:30 – 20:00</span>
+                    </div>
+
+                    <div class="flex flex-col gap-xs min-w-0">
+                      <div class="flex items-center gap-sm">
+                        <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Kimia — SMA</h3>
+                        <span class="px-sm py-xs rounded-sm bg-tertiary-soft text-on-tertiary-soft font-label text-label-sm" data-design-text-token="label-sm">SMA</span>
+                      </div>
+                      <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                        Pengajar: Dimas Pratama, S.Si.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex flex-wrap items-center justify-between lg:justify-end gap-lg">
+                    <div class="flex flex-wrap items-center gap-xs">
+                      <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Kevin Wijaya</span>
+                      <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Alya Zahra</span>
+                    </div>
+
+                    <div class="flex items-center gap-md shrink-0">
+                      <span class="inline-flex items-center px-md py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-md" data-design-text-token="label-md">
+                        Terjadwal
+                      </span>
+                      <button type="button" aria-label="Edit atau lihat detail Kimia SMA" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Date Group 2: Selasa, 8 Desember 2026 -->
+          <div class="flex flex-col gap-md">
+            <div class="flex items-center justify-between">
+              <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">
+                Selasa, 8 Desember 2026
+              </h2>
+              <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">
+                1 Sesi Terjadwal
+              </span>
+            </div>
+
+            <article class="bg-surface-card border border-outline-variant rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex items-stretch hover:border-outline transition-colors duration-state-change">
+              <div class="w-1.5 bg-primary shrink-0" aria-hidden="true"></div>
+              <div class="flex-1 p-lg flex flex-col lg:flex-row lg:items-center justify-between gap-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center gap-lg min-w-0">
+                  <div class="px-md py-sm rounded bg-surface border border-outline-variant shrink-0">
+                    <span class="font-label text-label-lg text-on-surface tabular-nums" data-design-text-token="label-lg">16:00 – 17:30</span>
+                  </div>
+
+                  <div class="flex flex-col gap-xs min-w-0">
+                    <div class="flex items-center gap-sm">
+                      <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Matematika — SMP</h3>
+                      <span class="px-sm py-xs rounded-sm bg-primary-soft text-on-primary-soft font-label text-label-sm" data-design-text-token="label-sm">SMP</span>
+                    </div>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                      Pengajar: Budi Raharjo, S.Pd.
+                    </p>
+                  </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between lg:justify-end gap-lg">
+                  <div class="flex flex-wrap items-center gap-xs">
+                    <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Nadia Putri</span>
+                    <span class="px-sm py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">Rafi Pratama</span>
+                  </div>
+
+                  <div class="flex items-center gap-md shrink-0">
+                    <span class="inline-flex items-center px-md py-xs rounded-full bg-primary-soft text-on-primary-soft font-label text-label-md" data-design-text-token="label-md">
+                      Terjadwal
+                    </span>
+                    <button type="button" aria-label="Edit atau lihat detail Matematika SMP" class="w-8 h-8 rounded inline-flex items-center justify-center text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change">
+                      <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </article>
+          </div>
+
+        </section>
+
+      </main>
+    </div>
+    </div>
+
+    <!-- Open Clean Dialog/Modal Overlay: "Buat Jadwal Sesi Baru" -->
+    <div id="jadwal-modal-overlay" class="fixed inset-0 z-50 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-xl">
+      <div role="dialog" aria-modal="true" data-component-id="modal-standard" data-component-type="modal" data-component-variant="standard" aria-labelledby="modal-buat-jadwal-baru-title" aria-describedby="modal-buat-jadwal-baru-desc" class="w-full max-w-2xl bg-surface-card border border-outline-variant rounded-lg shadow-[0_20px_25px_-5px_rgba(15,23,42,0.18)] overflow-hidden flex flex-col">
+        <!-- Modal Header -->
+        <header class="px-xl py-lg border-b border-outline-variant flex items-start justify-between gap-md">
+          <div class="flex flex-col gap-xs">
+            <h2 id="modal-buat-jadwal-baru-title" class="font-headline text-headline-md text-on-surface" data-design-text-token="headline-md">
+              Buat Jadwal Sesi Baru
+            </h2>
+            <p id="modal-buat-jadwal-baru-desc" class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+              Lengkapi rincian waktu, mata pelajaran, pengajar, dan daftar siswa peserta.
+            </p>
+          </div>
+          <button id="btn-close-overlay" type="button" aria-label="Tutup dialog" class="inline-flex items-center justify-center w-8 h-8 rounded text-on-surface-muted hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">close</span>
+          </button>
+        </header>
+
+        <!-- Modal Body: 2-Column Structured Form -->
+        <form class="p-xl flex flex-col gap-lg" onsubmit="return false;">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-lg">
+            <!-- Tanggal -->
+            <div class="flex flex-col gap-xs">
+              <label for="form-tanggal" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Tanggal</label>
+              <input id="form-tanggal" type="date" value="2026-12-07" class="w-full px-3 py-sm rounded border border-outline-variant bg-surface-card font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+            </div>
+
+            <!-- Slot Waktu -->
+            <div class="flex flex-col gap-xs">
+              <label for="form-slot" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Slot Waktu</label>
+              <select id="form-slot" class="w-full px-3 py-sm rounded border border-outline-variant bg-surface-card font-body text-body-md text-on-surface tabular-nums focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>13:30 – 15:00 (90 mnt)</option>
+                <option selected>15:00 – 16:30 (90 mnt)</option>
+                <option>16:00 – 17:30 (90 mnt)</option>
+                <option>18:30 – 20:00 (90 mnt)</option>
+              </select>
+            </div>
+
+            <!-- Jenjang -->
+            <div class="flex flex-col gap-xs">
+              <label for="form-jenjang" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Jenjang</label>
+              <select id="form-jenjang" class="w-full px-3 py-sm rounded border border-outline-variant bg-surface-card font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                <option>SD</option>
+                <option selected>SMP</option>
+                <option>SMA</option>
+              </select>
+            </div>
+
+            <!-- Mata Pelajaran -->
+            <div class="flex flex-col gap-xs">
+              <label for="form-mapel" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Mata Pelajaran</label>
+              <select id="form-mapel" class="w-full px-3 py-sm rounded border border-outline-variant bg-surface-card font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+                <option selected>Fisika</option>
+                <option>Matematika</option>
+                <option>Bahasa Inggris</option>
+                <option>Kimia</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Pengajar -->
+          <div class="flex flex-col gap-xs">
+            <label for="form-pengajar" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Pengajar</label>
+            <select id="form-pengajar" class="w-full px-3 py-sm rounded border border-outline-variant bg-surface-card font-body text-body-md text-on-surface focus:border-primary focus:ring-1 focus:ring-primary">
+              <option selected>Ibu Ratna Dewi, S.Pd. — Fisika &amp; Matematika</option>
+              <option>Budi Raharjo, S.Pd. — Matematika</option>
+              <option>Siti Aminah, M.Pd. — Bahasa Inggris</option>
+              <option>Dimas Pratama, S.Si. — Kimia</option>
+            </select>
+          </div>
+
+          <!-- Multi-select Siswa with Removable Tags -->
+          <div class="flex flex-col gap-sm">
+            <div class="flex items-center justify-between">
+              <label for="form-siswa-search" class="font-label text-label-md text-on-surface" data-design-text-token="label-md">Siswa</label>
+              <span id="modal-siswa-count" class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">3 dipilih</span>
+            </div>
+
+            <div class="p-md rounded-md border border-outline-variant bg-surface flex flex-col gap-md">
+              <div class="relative">
+                <span class="material-symbols-outlined text-[18px] text-on-surface-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+                <input id="form-siswa-search" type="text" placeholder="Tambah atau cari nama siswa..." class="w-full pl-8 pr-3 py-xs rounded border border-outline-variant bg-surface-card font-body text-body-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:ring-1 focus:ring-primary">
+              </div>
+
+              <div id="modal-siswa-tags" class="flex flex-wrap items-center gap-sm">
+                <span class="inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant font-label text-label-md" data-student-tag>
+                  <span data-design-text-token="label-md">Andi Pratama</span>
+                  <button type="button" onclick="removeStudentTag(this)" aria-label="Hapus Andi Pratama" class="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                  </button>
+                </span>
+                <span class="inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant font-label text-label-md" data-student-tag>
+                  <span data-design-text-token="label-md">Siti Rahma</span>
+                  <button type="button" onclick="removeStudentTag(this)" aria-label="Hapus Siti Rahma" class="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                  </button>
+                </span>
+                <span class="inline-flex items-center gap-xs pl-md pr-sm py-xs rounded-full bg-primary-soft text-on-primary-soft border border-outline-variant font-label text-label-md" data-student-tag>
+                  <span data-design-text-token="label-md">Bagas Saputra</span>
+                  <button type="button" onclick="removeStudentTag(this)" aria-label="Hapus Bagas Saputra" class="inline-flex items-center justify-center w-4 h-4 rounded-full hover:bg-primary hover:text-on-primary transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
+                  </button>
+                </span>
+              </div>
+            </div>
+          </div>
+        </form>
+
+        <!-- Modal Footer -->
+        <footer class="px-xl py-lg bg-surface border-t border-outline-variant flex items-center justify-end gap-md">
+          <button id="btn-batal-overlay" type="button" class="inline-flex items-center justify-center px-lg py-sm rounded bg-transparent text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface transition-colors duration-state-change">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Batal</span>
+          </button>
+          <button id="btn-simpan-overlay" type="button" class="inline-flex items-center justify-center px-lg py-sm rounded bg-primary text-on-primary shadow-sm hover:opacity-95 transition-opacity duration-state-change">
+            <span class="font-label text-label-lg" data-design-text-token="label-lg">Simpan Jadwal</span>
+          </button>
+        </footer>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    // Sidebar collapse
+    const sidebar = document.getElementById('app-sidebar');
+    let collapsed = false;
+    document.getElementById('sidebar-toggle')?.addEventListener('click', () => {
+      collapsed = !collapsed;
+      sidebar.classList.toggle('w-[260px]', !collapsed);
+      sidebar.classList.toggle('w-[72px]', collapsed);
+      document.querySelectorAll('.sidebar-label').forEach((el) => el.classList.toggle('hidden', collapsed));
+    });
+
+    // Role switcher
+    let isStaff = true;
+    document.getElementById('role-switcher')?.addEventListener('click', () => {
+      isStaff = !isStaff;
+      const lbl = document.getElementById('role-label');
+      if (lbl) lbl.textContent = isStaff ? 'Mode: Staff ⇄ Guru' : 'Mode: Guru ⇄ Staff';
+    });
+
+    // Modal overlay controls
+    const overlay = document.getElementById('jadwal-modal-overlay');
+    const pageShell = document.getElementById('page-shell');
+    const closeOverlay = () => {
+      overlay?.classList.add('hidden');
+      pageShell?.removeAttribute('inert');
+      pageShell?.removeAttribute('aria-hidden');
+    };
+    const openOverlay = () => {
+      overlay?.classList.remove('hidden');
+      pageShell?.setAttribute('inert', '');
+      pageShell?.setAttribute('aria-hidden', 'true');
+    };
+
+    document.getElementById('btn-close-overlay')?.addEventListener('click', closeOverlay);
+    document.getElementById('btn-batal-overlay')?.addEventListener('click', closeOverlay);
+    document.getElementById('btn-simpan-overlay')?.addEventListener('click', closeOverlay);
+    document.getElementById('btn-toolbar-jadwal-baru')?.addEventListener('click', openOverlay);
+    document.getElementById('btn-header-buat-jadwal')?.addEventListener('click', openOverlay);
+
+    // Removable student tags
+    window.removeStudentTag = function (btn) {
+      const tag = btn.closest('[data-student-tag]');
+      if (tag) {
+        tag.remove();
+        const count = document.querySelectorAll('#modal-siswa-tags [data-student-tag]').length;
+        const countEl = document.getElementById('modal-siswa-count');
+        if (countEl) countEl.textContent = count + ' dipilih';
+      }
+    };
+  </script>
+
+
+</body></html>
