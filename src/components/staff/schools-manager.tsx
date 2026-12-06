@@ -2,7 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, School, Trash2, X } from "lucide-react";
+import { Pencil, Plus, School, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LevelBadge } from "@/components/shared/level-badge";
 import { PageHeader } from "@/components/shared/page-header";
@@ -19,9 +19,18 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EducationLevel, SchoolStatus } from "@/generated/prisma/enums";
+import { cn } from "@/lib/utils";
 import { schoolSchema } from "@/lib/validations/master";
 
 export interface SchoolItem {
@@ -191,29 +200,24 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
         </div>
       )}
 
-      {isFormOpen && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>
-                {editingId ? "Edit Sekolah" : "Tambah Sekolah Baru"}
-              </CardTitle>
-              <CardDescription>
-                Lengkapi informasi sekolah di bawah ini.
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={closeForm}
-              aria-label="Tutup form"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeForm();
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              {editingId ? "Edit Sekolah" : "Tambah Sekolah Baru"}
+            </DialogTitle>
+            <DialogDescription>
+              Lengkapi informasi sekolah di bawah ini.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               {error && (
                 <div
                   role="alert"
@@ -354,7 +358,7 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2">
+              <DialogFooter className="-mx-6 -mb-6 px-6">
                 <Button
                   type="button"
                   variant="outline"
@@ -370,14 +374,13 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                       ? "Simpan Perubahan"
                       : "Simpan Sekolah"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Daftar Sekolah ({filteredSchools.length})</CardTitle>
@@ -394,19 +397,6 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                 className="w-full sm:w-52"
               />
               <select
-                value={levelFilter}
-                onChange={(e) =>
-                  setLevelFilter(e.target.value as "ALL" | EducationLevel)
-                }
-                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
-                aria-label="Filter jenjang"
-              >
-                <option value="ALL">Semua Jenjang</option>
-                <option value="SD">SD</option>
-                <option value="SMP">SMP</option>
-                <option value="SMA">SMA</option>
-              </select>
-              <select
                 value={statusFilter}
                 onChange={(e) =>
                   setStatusFilter(e.target.value as "ALL" | SchoolStatus)
@@ -419,6 +409,27 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                 <option value="PRIVATE">Swasta</option>
               </select>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
+            {(["ALL", "SD", "SMP", "SMA"] as const).map((lvl) => {
+              const isActive = levelFilter === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={cn(
+                    "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {lvl === "ALL" ? "Semua Jenjang" : lvl}
+                </button>
+              );
+            })}
           </div>
         </CardHeader>
         <CardContent>

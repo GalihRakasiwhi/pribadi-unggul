@@ -9,7 +9,6 @@ import {
   Power,
   Trash2,
   Wallet,
-  X,
 } from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { LevelBadge } from "@/components/shared/level-badge";
@@ -31,10 +30,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EducationLevel, Gender, Role } from "@/generated/prisma/enums";
 import { ROLE_LABELS } from "@/lib/role-routes";
+import { cn } from "@/lib/utils";
 import {
   createTeacherSchema,
   teacherRateSchema,
@@ -163,6 +171,8 @@ export function TeachersManager({
   const [rateError, setRateError] = useState<string | null>(null);
   const [isRateBusy, setIsRateBusy] = useState(false);
 
+  const [levelFilter, setLevelFilter] = useState<"ALL" | EducationLevel>("ALL");
+
   const selectedRateTeacher =
     teachers.find((t) => t.id === rateTeacherId) ?? null;
 
@@ -176,7 +186,10 @@ export function TeachersManager({
       statusFilter === "ALL" ||
       (statusFilter === "ACTIVE" && teacher.user.isActive) ||
       (statusFilter === "INACTIVE" && !teacher.user.isActive);
-    return matchesSearch && matchesStatus;
+    const matchesLevel =
+      levelFilter === "ALL" ||
+      teacher.grades.some((grade) => grade.level === levelFilter);
+    return matchesSearch && matchesStatus && matchesLevel;
   });
 
   function openCreateForm() {
@@ -372,34 +385,29 @@ export function TeachersManager({
         </div>
       )}
 
-      {isFormOpen && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>
-                {editingId ? "Edit Akun & Profil Guru" : "Tambah Guru Baru"}
-              </CardTitle>
-              <CardDescription>
-                Akun guru mendukung login via identifier, username, atau email
-                (opsional).
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={closeForm}
-              aria-label="Tutup form guru"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={handleSubmitTeacher}
-              className="space-y-5"
-              noValidate
-            >
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeForm();
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              {editingId ? "Edit Akun & Profil Guru" : "Tambah Guru Baru"}
+            </DialogTitle>
+            <DialogDescription>
+              Akun guru mendukung login via identifier, username, atau email
+              (opsional).
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={handleSubmitTeacher}
+            className="space-y-5"
+            noValidate
+          >
               {formError && (
                 <div
                   role="alert"
@@ -673,7 +681,7 @@ export function TeachersManager({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2">
+              <DialogFooter className="-mx-6 -mb-6 px-6">
                 <Button
                   type="button"
                   variant="outline"
@@ -689,38 +697,32 @@ export function TeachersManager({
                       ? "Simpan Perubahan"
                       : "Simpan Guru"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {selectedRateTeacher && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>
-                Tarif per Sesi &mdash; {selectedRateTeacher.user.fullName}
-              </CardTitle>
-              <CardDescription>
-                Atur tarif per jenjang (SD, SMP, SMA) dan tahun berlaku. Tarif
-                tahun baru tidak mengubah riwayat tahun sebelumnya.
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                setRateTeacherId(null);
-                setRateError(null);
-              }}
-              aria-label="Tutup panel tarif"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <Dialog
+        open={Boolean(selectedRateTeacher)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRateTeacherId(null);
+            setRateError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              Tarif per Sesi &mdash; {selectedRateTeacher?.user.fullName}
+            </DialogTitle>
+            <DialogDescription>
+              Atur tarif per jenjang (SD, SMP, SMA) dan tahun berlaku. Tarif
+              tahun baru tidak mengubah riwayat tahun sebelumnya.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedRateTeacher && (
+            <div className="space-y-4">
             <form
               onSubmit={handleSubmitRate}
               className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
@@ -822,18 +824,18 @@ export function TeachersManager({
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
-      )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Daftar Guru ({filteredTeachers.length})</CardTitle>
               <CardDescription>
-                Cari berdasarkan nama atau identifier, lalu kelola profil atau
-                tarif.
+                Cari berdasarkan nama, identifier, atau jenjang yang diampu.
               </CardDescription>
             </div>
 
@@ -859,6 +861,27 @@ export function TeachersManager({
                 <option value="INACTIVE">Nonaktif</option>
               </select>
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
+            {(["ALL", "SD", "SMP", "SMA"] as const).map((lvl) => {
+              const isActive = levelFilter === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={cn(
+                    "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {lvl === "ALL" ? "Semua Jenjang" : lvl}
+                </button>
+              );
+            })}
           </div>
         </CardHeader>
         <CardContent>

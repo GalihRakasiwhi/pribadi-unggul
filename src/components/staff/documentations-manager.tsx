@@ -28,6 +28,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -364,31 +372,26 @@ export function DocumentationsManager({
         }
       />
 
-      {isFormOpen && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>Unggah Dokumentasi Kegiatan Baru</CardTitle>
-              <CardDescription>
-                Pilih hingga {MAX_DOCUMENTATION_FILES} foto sekaligus (JPEG,
-                PNG, atau WebP, maks. 5 MB per foto).
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                resetCreateForm();
-                setIsFormOpen(false);
-              }}
-              aria-label="Tutup form dokumentasi"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateSubmit} className="space-y-4" noValidate>
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            resetCreateForm();
+            setIsFormOpen(false);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              Unggah Dokumentasi Kegiatan Baru
+            </DialogTitle>
+            <DialogDescription>
+              Pilih hingga {MAX_DOCUMENTATION_FILES} foto sekaligus (JPEG,
+              PNG, atau WebP, maks. 5 MB per foto).
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateSubmit} className="space-y-4" noValidate>
               {formError && (
                 <div
                   role="alert"
@@ -486,7 +489,7 @@ export function DocumentationsManager({
                 </div>
               )}
 
-              <div className="flex justify-end gap-2">
+              <DialogFooter className="-mx-6 -mb-6 px-6">
                 <Button
                   type="button"
                   variant="outline"
@@ -504,11 +507,10 @@ export function DocumentationsManager({
                     ? "Mengunggah..."
                     : `Simpan & Unggah (${createPreviews.length} foto)`}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>

@@ -2,7 +2,15 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Plus, Power, Shield, Trash2, Users, X } from "lucide-react";
+import {
+  KeyRound,
+  MoreHorizontal,
+  Plus,
+  Power,
+  Shield,
+  Trash2,
+  Users,
+} from "lucide-react";
 import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
@@ -23,6 +31,21 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { Gender, Role } from "@/generated/prisma/enums";
@@ -349,31 +372,26 @@ export function AdminUsersManager({
         </div>
       )}
 
-      {isCreateOpen && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>Tambah Akun Staff / User Baru</CardTitle>
-              <CardDescription>
-                Pilih role secara eksplisit (misalnya Staff saja, atau multi-role
-                Staff + Guru).
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                setIsCreateOpen(false);
-                setErrorMsg(null);
-              }}
-              aria-label="Tutup form tambah user"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateSubmit} className="space-y-5" noValidate>
+      <Dialog
+        open={isCreateOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            setIsCreateOpen(false);
+            setErrorMsg(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              Tambah Akun Staff / User Baru
+            </DialogTitle>
+            <DialogDescription>
+              Pilih role secara eksplisit (misalnya Staff saja, atau multi-role
+              Staff + Guru).
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateSubmit} className="space-y-5" noValidate>
               {errorMsg && (
                 <div
                   role="alert"
@@ -594,11 +612,14 @@ export function AdminUsersManager({
                 </div>
               )}
 
-              <div className="flex justify-end gap-2">
+              <DialogFooter className="-mx-6 -mb-6 px-6">
                 <Button
                   type="button"
                   variant="outline"
-                  onClick={() => setIsCreateOpen(false)}
+                  onClick={() => {
+                    setIsCreateOpen(false);
+                    setErrorMsg(null);
+                  }}
                   disabled={isBusy}
                 >
                   Batal
@@ -606,11 +627,10 @@ export function AdminUsersManager({
                 <Button type="submit" disabled={isBusy}>
                   {isBusy ? "Menyimpan..." : "Simpan Akun"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
@@ -746,144 +766,142 @@ export function AdminUsersManager({
                         </p>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            if (isEditingIdentifier) {
-                              setEditingIdentifierUserId(null);
-                            } else {
-                              setEditingIdentifierUserId(u.id);
-                              setDraftIdentifier(u.identifier);
-                              setErrorMsg(null);
-                              setSuccessMsg(null);
-                            }
-                          }}
-                          disabled={isBusy}
-                        >
-                          <KeyRound className="size-3.5" />
-                          Ubah Identifier
-                        </Button>
-
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => {
-                            if (isEditingRoles) {
-                              setEditingRolesUserId(null);
-                            } else {
-                              setEditingRolesUserId(u.id);
-                              setDraftRoles(u.roles);
-                              setErrorMsg(null);
-                              setSuccessMsg(null);
-                            }
-                          }}
-                          disabled={isBusy}
-                        >
-                          <Shield className="size-3.5" />
-                          Ubah Role
-                        </Button>
-
-                        {u.roles.includes("STAFF") &&
-                          !u.roles.includes("ADMIN") && (
-                            <>
-                              <Button
-                                type="button"
-                                variant={
-                                  u.canAssistSessionInput
-                                    ? "default"
-                                    : "outline"
-                                }
-                                size="sm"
-                                onClick={() =>
-                                  handleToggleAssistPermission(u.id)
-                                }
-                                disabled={isBusy}
-                              >
-                                {u.canAssistSessionInput
-                                  ? "Cabut Izin Absensi/Materi"
-                                  : "Izinkan Absensi/Materi"}
-                              </Button>
-
-                              <Button
-                                type="button"
-                                variant={
-                                  u.canManageTeacherStaffRole
-                                    ? "default"
-                                    : "outline"
-                                }
-                                size="sm"
-                                onClick={() =>
-                                  handleToggleTeacherRolePermission(u.id)
-                                }
-                                disabled={isBusy}
-                              >
-                                {u.canManageTeacherStaffRole
-                                  ? "Cabut Izin Role Staff Guru"
-                                  : "Izinkan Role Staff Guru"}
-                              </Button>
-                            </>
-                          )}
-
-                        {!isSelf && (
+                      <div className="flex shrink-0 items-center gap-2 lg:justify-end">
+                        {isConfirmingDelete ? (
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="destructive"
+                              size="sm"
+                              onClick={() => handleDeleteUser(u.id)}
+                              disabled={isBusy}
+                            >
+                              Ya, Hapus
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setConfirmDeleteUserId(null)}
+                              disabled={isBusy}
+                            >
+                              Batal
+                            </Button>
+                          </div>
+                        ) : (
                           <>
                             <Button
                               type="button"
-                              variant={u.isActive ? "secondary" : "outline"}
+                              variant="outline"
                               size="sm"
-                              onClick={() => handleToggleStatus(u.id)}
-                              disabled={isBusy || hasPendingTeacherSchedules}
-                              title={
-                                hasPendingTeacherSchedules
-                                  ? `Guru tidak dapat dinonaktifkan karena masih memiliki ${u.pendingTeacherSchedulesCount} jadwal mengajar yang belum terlaksana`
-                                  : undefined
-                              }
+                              onClick={() => {
+                                if (isEditingRoles) {
+                                  setEditingRolesUserId(null);
+                                } else {
+                                  setEditingRolesUserId(u.id);
+                                  setDraftRoles(u.roles);
+                                  setErrorMsg(null);
+                                  setSuccessMsg(null);
+                                }
+                              }}
+                              disabled={isBusy}
                             >
-                              <Power className="size-3.5" />
-                              {u.isActive ? "Nonaktifkan" : "Aktifkan"}
+                              <Shield className="size-3.5" />
+                              Ubah Role
                             </Button>
 
-                            {isConfirmingDelete ? (
-                              <div className="flex items-center gap-1">
-                                <Button
-                                  type="button"
-                                  variant="destructive"
-                                  size="sm"
-                                  onClick={() => handleDeleteUser(u.id)}
-                                  disabled={isBusy}
-                                >
-                                  Ya, Hapus
-                                </Button>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="sm"
-                                  onClick={() => setConfirmDeleteUserId(null)}
-                                  disabled={isBusy}
-                                >
-                                  Batal
-                                </Button>
-                              </div>
-                            ) : (
-                              <Button
-                                type="button"
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => setConfirmDeleteUserId(u.id)}
-                                disabled={isBusy || u.historicalCount > 0}
-                                title={
-                                  u.historicalCount > 0
-                                    ? "Akun terikat riwayat data; gunakan Nonaktifkan"
-                                    : "Hapus akun permanen"
+                            <DropdownMenu>
+                              <DropdownMenuTrigger
+                                render={
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon-sm"
+                                    aria-label={`Aksi lainnya untuk ${u.fullName}`}
+                                    disabled={isBusy}
+                                  />
                                 }
                               >
-                                <Trash2 className="size-3.5" />
-                                Hapus
-                              </Button>
-                            )}
+                                <MoreHorizontal className="size-4" />
+                              </DropdownMenuTrigger>
+                              <DropdownMenuContent align="end" className="w-56">
+                                <DropdownMenuItem
+                                  onClick={() => {
+                                    if (isEditingIdentifier) {
+                                      setEditingIdentifierUserId(null);
+                                    } else {
+                                      setEditingIdentifierUserId(u.id);
+                                      setDraftIdentifier(u.identifier);
+                                      setErrorMsg(null);
+                                      setSuccessMsg(null);
+                                    }
+                                  }}
+                                >
+                                  <KeyRound className="size-4" />
+                                  <span>Ubah Identifier</span>
+                                </DropdownMenuItem>
+
+                                {u.roles.includes("STAFF") &&
+                                  !u.roles.includes("ADMIN") && (
+                                    <>
+                                      <DropdownMenuSeparator />
+                                      <DropdownMenuItem
+                                        onClick={() =>
+                                          handleToggleAssistPermission(u.id)
+                                        }
+                                      >
+                                        <span>
+                                          {u.canAssistSessionInput
+                                            ? "Cabut Izin Absensi/Materi"
+                                            : "Izinkan Absensi/Materi"}
+                                        </span>
+                                      </DropdownMenuItem>
+                                      <DropdownMenuItem
+                                        onClick={() =>
+                                          handleToggleTeacherRolePermission(u.id)
+                                        }
+                                      >
+                                        <span>
+                                          {u.canManageTeacherStaffRole
+                                            ? "Cabut Izin Role Staff Guru"
+                                            : "Izinkan Role Staff Guru"}
+                                        </span>
+                                      </DropdownMenuItem>
+                                    </>
+                                  )}
+
+                                {!isSelf && (
+                                  <>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
+                                      disabled={
+                                        isBusy || hasPendingTeacherSchedules
+                                      }
+                                      onClick={() => handleToggleStatus(u.id)}
+                                    >
+                                      <Power className="size-4" />
+                                      <span>
+                                        {u.isActive
+                                          ? "Nonaktifkan Akun"
+                                          : "Aktifkan Akun"}
+                                      </span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      variant="destructive"
+                                      disabled={
+                                        isBusy || u.historicalCount > 0
+                                      }
+                                      onClick={() =>
+                                        setConfirmDeleteUserId(u.id)
+                                      }
+                                    >
+                                      <Trash2 className="size-4" />
+                                      <span>Hapus Akun</span>
+                                    </DropdownMenuItem>
+                                  </>
+                                )}
+                              </DropdownMenuContent>
+                            </DropdownMenu>
                           </>
                         )}
                       </div>
