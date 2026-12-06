@@ -1,0 +1,398 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bimbel Pribadi Unggul — Portal Siswa</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'primary': '#1172BA',
+        'on-primary': '#FFFFFF',
+        'primary-soft': '#E9F1FF',
+        'on-primary-soft': '#00497C',
+        'secondary-teal': '#00A99D',
+        'on-secondary-teal': '#00201D',
+        'secondary-soft': '#E6F7F5',
+        'on-secondary-soft': '#00504A',
+        'warm-orange': '#F79226',
+        'on-warm-orange': '#2E1500',
+        'tertiary-soft': '#FFEEE2',
+        'on-tertiary-soft': '#6C3A00',
+        'error': '#BA1A1A',
+        'on-error': '#FFFFFF',
+        'error-soft': '#FFEDEA',
+        'on-error-soft': '#93000A',
+        'surface': '#F8FAFC',
+        'on-surface': '#0F172A',
+        'surface-card': '#FFFFFF',
+        'on-surface-card': '#0F172A',
+        'surface-subtle': '#F1F5F9',
+        'on-surface-subtle': '#475569',
+        'on-surface-muted': '#64748B',
+        'outline': '#CBD5E1',
+        'outline-variant': '#E2E8F0',
+      },
+      borderRadius: {
+        'sm': '6px',
+        'DEFAULT': '8px',
+        'md': '10px',
+        'lg': '12px',
+        'full': '9999px',
+      },
+      spacing: {
+        'xs': '4px',
+        'sm': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        '2xl': '32px',
+        'section': '48px',
+      },
+      fontFamily: {
+        'headline': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'title': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'label': ['"Plus Jakarta Sans"', 'sans-serif'],
+        'metric': ['"Plus Jakarta Sans"', 'sans-serif'],
+      },
+      fontSize: {
+        'headline-lg': ['28px', { lineHeight: '36px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'headline-md': ['20px', { lineHeight: '28px', letterSpacing: '-0.3px', fontWeight: '600' }],
+        'headline-sm': ['16px', { lineHeight: '24px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '22px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '500' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'metric-lg': ['30px', { lineHeight: '36px', letterSpacing: '-0.6px', fontWeight: '700' }],
+      },
+      transitionDuration: {
+        'state-change': '150ms',
+        'surface-enter': '200ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.16, 1, 0.3, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20,300,0,0&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+      font-variation-settings: 'FILL' 0, 'wght' 300, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body antialiased min-h-[1024px]" data-stitch-vh="min-h-[1024px]===min-h-screen">
+  <div class="min-h-[1024px] w-full flex bg-surface" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Clean Student Sidebar (260px) -->
+    <aside class="w-[260px] shrink-0 bg-surface-card border-r border-outline-variant min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col">
+        <!-- Brand Header -->
+        <div class="h-16 px-lg border-b border-outline-variant flex items-center gap-md">
+          <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4NCjwhLS0gR2VuZXJhdG9yOiBBZG9iZSBJbGx1c3RyYXRvciAyNi4wLjMsIFNWRyBFeHBvcnQgUGx1Zy1JbiAuIFNWRyBWZXJzaW9uOiA2LjAwIEJ1aWxkIDApICAtLT4NCjxzdmcgdmVyc2lvbj0iMS4xIiBpZD0iTGF5ZXJfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeD0iMHB4IiB5PSIwcHgiDQoJIHZpZXdCb3g9IjAgMCA1MTIgMjk4LjYiIHN0eWxlPSJlbmFibGUtYmFja2dyb3VuZDpuZXcgMCAwIDUxMiAyOTguNjsiIHhtbDpzcGFjZT0icHJlc2VydmUiPg0KPHN0eWxlIHR5cGU9InRleHQvY3NzIj4NCgkuc3Qwe2ZpbGw6dXJsKCNTVkdJRF8xXyk7fQ0KCS5zdDF7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDQ5OTAxODc4NzIzMDM4MzQzOTgwMDAwMDE3MzMxNTkxODEwMDIwNDM5OTc3Xyk7fQ0KCS5zdDJ7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDMzMzYyODczNDI5NDI5MjM5NzQwMDAwMDA3ODc2MjU5MjU5NzAyMzczMDE3Xyk7fQ0KCS5zdDN7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDY0MzExOTQ1NTAwMzQ3MzM2MzEwMDAwMDA4Njk5MjEzNjk4NDM4MTcwNTUxXyk7fQ0KCS5zdDR7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMTgxMDQ4MzEyNjcxNDQ3MzQ2MDUwMDAwMDE1ODIzOTIxMDEzMDM5NzA5MzMyXyk7fQ0KCS5zdDV7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDI5MDM4Mjg2MDYzMTE5MzA1OTMwMDAwMDAzMjY2NDIxNDQ4MTIwOTQxOTg5Xyk7fQ0KCS5zdDZ7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDk4OTA3OTE5NzAzNDUzMzc3MzQwMDAwMDAwODkzOTczNzIyMTcwNjc4MTc2Xyk7fQ0KCS5zdDd7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDEyNDQ1NDM5Nzg5MTIyMzM5MjgwMDAwMDE2NDk3NjUxNzM5NTIyODQwNDg2Xyk7fQ0KCS5zdDh7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDYyOTEzODg4NTk3OTUwODAyMTAwMDAwMDEzMDAwMjcwNDUxOTYxNzg0NzExXyk7fQ0KCS5zdDl7ZmlsbDp1cmwoI1NWR0lEXzAwMDAwMTI4NDc1MjA1ODUyNjc2MDIzNzkwMDAwMDEwNDc3NDE1MTMxOTk1MTMzODYyXyk7fQ0KCS5zdDEwe2ZpbGw6dXJsKCNTVkdJRF8wMDAwMDAyNTQzMDA4NTYxNTUxMDA2ODAxMDAwMDAxMTk1ODY0NDM3NjA0NDk1NjMwNF8pO30NCjwvc3R5bGU+DQo8Zz4NCgk8Zz4NCgkJPGc+DQoJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzFfIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9IjQxMy40ODciIHkxPSIyMzEuNzg4MiIgeDI9IjQxMi40NDI5IiB5Mj0iMjMyLjkyODciPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiMwMEE5OUQiLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjk5NDQiIHN0eWxlPSJzdG9wLWNvbG9yOiMxMTcyQkEiLz4NCgkJCTwvbGluZWFyR3JhZGllbnQ+DQoJCQk8cGF0aCBjbGFzcz0ic3QwIiBkPSJNNDEyLjUsMjMyLjJjMC40LDAsMC44LDAsMS4yLDBDNDEzLjMsMjMyLjIsNDEyLjksMjMyLjIsNDEyLjUsMjMyLjJ6Ii8+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMTQ3OTQxODQyMjg2MDE0MDIyODMwMDAwMDE3NjkxNjcyODA3MzA3ODMzNTA2XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSI0MTIuMjIzMSIgeTE9IjIzMS44MTEyIiB4Mj0iNDExLjIzNDUiIHkyPSIyMzIuODkxIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDE0Nzk0MTg0MjI4NjAxNDAyMjgzMDAwMDAxNzY5MTY3MjgwNzMwNzgzMzUwNl8pOyIgZD0iTTQxMS4yLDIzMi4yYzAuNCwwLDAuOCwwLDEuMiwwDQoJCQkJQzQxMi4xLDIzMi4yLDQxMS42LDIzMi4yLDQxMS4yLDIzMi4yeiIvPg0KCQkJDQoJCQkJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8wMDAwMDE1MDA4NDg3NjE3NzYwMjU3OTAwMDAwMDAwMDA3OTgyMTI3ODM4ODk3NTAwM18iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNTk0LjI1NzgiIHkxPSIyLjkyMTIiIHgyPSIyNDIuNDA1NCIgeTI9IjM4Ny4yNTIzIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDE1MDA4NDg3NjE3NzYwMjU3OTAwMDAwMDAwMDA3OTgyMTI3ODM4ODk3NTAwM18pOyIgZD0iTTQ3OC44LDBjLTE4LjMsMC0zMy4yLDE0LjktMzMuMiwzMy4yDQoJCQkJdjE2NS45YzAsMTYuOS0xMi43LDMwLjktMjkuMSwzMi45djY2LjVjLTEuNCwwLjEtMi43LDAuMS00LjEsMC4xYzU1LDAsOTkuNS00NC42LDk5LjUtOTkuNVYwSDQ3OC44eiIvPg0KCQkJDQoJCQkJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8wMDAwMDA1MjEwMTQwNjgzMTc5OTA0NTI1MDAwMDAwNDYwMzA0NTE4NjIxNjk1NzM3NV8iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iNDYxLjc0OSIgeTE9IjQxLjEwODYiIHgyPSIyMDQuMzgwNSIgeTI9IjMyMi4yMzQyIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDA1MjEwMTQwNjgzMTc5OTA0NTI1MDAwMDAwNDYwMzA0NTE4NjIxNjk1NzM3NV8pOyIgZD0iTTQwOC40LDIzMmMtMTYuNC0yLTI5LjEtMTYtMjkuMS0zMi45DQoJCQkJVjMzLjJjMC0xOC4zLTE0LjktMzMuMi0zMy4yLTMzLjJoLTMzLjJsMCwxOTkuMWMwLDU1LDQ0LjYsOTkuNSw5OS41LDk5LjVoMGMtMS40LDAtMi43LDAtNC4xLTAuMVYyMzJ6Ii8+DQoJCTwvZz4NCgkJPGc+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMDY3MTk1OTYyNjI0NDA4Nzc3NDQwMDAwMDAyODY4MzEzMjM4NDAyOTAxMzg5XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIyMzMuMDIyNyIgeTE9Ijk5LjI3MSIgeDI9IjIzMS44NTU1IiB5Mj0iMTAwLjU0NiI+DQoJCQkJPHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6IzAwQTk5RCIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAuOTk0NCIgc3R5bGU9InN0b3AtY29sb3I6IzExNzJCQSIvPg0KCQkJPC9saW5lYXJHcmFkaWVudD4NCgkJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMDAwMDAwNjcxOTU5NjI2MjQ0MDg3Nzc0NDAwMDAwMDI4NjgzMTMyMzg0MDI5MDEzODlfKTsiIGQ9Ik0yMzIuMiwxMDAuOGMwLTAuNCwwLTAuOCwwLTEuMg0KCQkJCUMyMzIuMiw5OS45LDIzMi4yLDEwMC40LDIzMi4yLDEwMC44eiIvPg0KCQkJDQoJCQkJPGxpbmVhckdyYWRpZW50IGlkPSJTVkdJRF8wMDAwMDE1MTUzNDQxODQzMjQ2NDMzMTg3MDAwMDAxMTkxNjIzMzA2OTg0NzIwMzIwM18iIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIiB4MT0iMjMyLjk4NjUiIHkxPSI5OC4wNzI5IiB4Mj0iMjMxLjg3MTkiIHkyPSI5OS4yOTA0Ij4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojMDBBOTlEIi8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC45OTQ0IiBzdHlsZT0ic3RvcC1jb2xvcjojMTE3MkJBIi8+DQoJCQk8L2xpbmVhckdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDE1MTUzNDQxODQzMjQ2NDMzMTg3MDAwMDAxMTkxNjIzMzA2OTg0NzIwMzIwM18pOyIgZD0iTTIzMi4yLDk5LjVjMC0wLjQsMC0wLjgsMC0xLjINCgkJCQlDMjMyLjIsOTguNywyMzIuMiw5OS4xLDIzMi4yLDk5LjV6Ii8+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMTQwNzI1MTUwNDIxNDc4OTI5MjAwMDAwMDA0NjEzMzc3MTIwNDkzNTMxMzE3XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIzMTYuNjg3MyIgeTE9Ii0xMzMuMDgwNiIgeDI9IjcxLjk3NTMiIHkyPSIxMzQuMjIwMiI+DQoJCQkJPHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6IzAwQTk5RCIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAuOTk0NCIgc3R5bGU9InN0b3AtY29sb3I6IzExNzJCQSIvPg0KCQkJPC9saW5lYXJHcmFkaWVudD4NCgkJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMDAwMDAxNDA3MjUxNTA0MjE0Nzg5MjkyMDAwMDAwMDQ2MTMzNzcxMjA0OTM1MzEzMTdfKTsiIGQ9Ik0zMy4yLDY2LjRsMTY1LjksMA0KCQkJCWMxNi45LDAsMzAuOSwxMi43LDMyLjksMjkuMWg2Ni41YzAuMSwxLjQsMC4xLDIuNywwLjEsNC4xYzAtNTUtNDQuNi05OS41LTk5LjUtOTkuNUwwLDB2MzMuMkMwLDUxLjUsMTQuOSw2Ni40LDMzLjIsNjYuNHoiLz4NCgkJCQ0KCQkJCTxsaW5lYXJHcmFkaWVudCBpZD0iU1ZHSURfMDAwMDAwODMwNDc5MDY2MDkzMjM0NTExMjAwMDAwMTA2MTUyMDQyNjM3MTgwMTE4MzBfIiBncmFkaWVudFVuaXRzPSJ1c2VyU3BhY2VPblVzZSIgeDE9Ijk3LjY3NiIgeTE9IjkxLjkwNjEiIHgyPSItNC41MDE2IiB5Mj0iMjAzLjUxNTQiPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiMwMEE5OUQiLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjk5NDQiIHN0eWxlPSJzdG9wLWNvbG9yOiMxMTcyQkEiLz4NCgkJCTwvbGluZWFyR3JhZGllbnQ+DQoJCQk8cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDgzMDQ3OTA2NjA5MzIzNDUxMTIwMDAwMDEwNjE1MjA0MjYzNzE4MDExODMwXyk7IiBkPSJNNDEuMywxNDEuMmMwLTQuMywzLjEtNy44LDcuMi04LjVIMzMuMg0KCQkJCUMxNC45LDEzMi43LDAsMTQ3LjYsMCwxNjUuOXYzMy4yaDQxLjNWMTQxLjJ6Ii8+DQoJCQkNCgkJCQk8bGluZWFyR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMTAzOTU0NTI3NTMzNDY2NjM3ODYwMDAwMDAyNjgzNjkxMTM1NDEwNDY1OTI3XyIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiIHgxPSIzNzEuNTQ2MSIgeTE9Ii00NS44OTYxIiB4Mj0iMTE4LjY1OTIiIHkyPSIyMzAuMzM0MiI+DQoJCQkJPHN0b3AgIG9mZnNldD0iMCIgc3R5bGU9InN0b3AtY29sb3I6IzAwQTk5RCIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAuOTk0NCIgc3R5bGU9InN0b3AtY29sb3I6IzExNzJCQSIvPg0KCQkJPC9saW5lYXJHcmFkaWVudD4NCgkJCTxwYXRoIHN0eWxlPSJmaWxsOnVybCgjU1ZHSURfMDAwMDAxMDM5NTQ1Mjc1MzM0NjY2Mzc4NjAwMDAwMDI2ODM2OTExMzU0MTA0NjU5MjdfKTsiIGQ9Ik0yMzIsMTAzLjZjLTIsMTYuNC0xNiwyOS4xLTMyLjksMjkuMQ0KCQkJCWwtODMuOSwwYy00LDAuNS03LjIsMy44LTcuNCw3LjloLTAuMXY1OC40aDkxLjRjNTUsMCw5OS41LTQ0LjYsOTkuNS05OS41djBjMCwxLjQsMCwyLjctMC4xLDQuMUgyMzJ6Ii8+DQoJCTwvZz4NCgkJPGc+DQoJCQkNCgkJCQk8cmFkaWFsR3JhZGllbnQgaWQ9IlNWR0lEXzAwMDAwMDMwNDUyMzk2NjE5NzgyNzAwNTYwMDAwMDEzNzg0MzE4NjA1ODMwNDA3MDYxXyIgY3g9IjY3LjE2NjUiIGN5PSIyODcuODAxMSIgcj0iMTkzLjExNzQiIGdyYWRpZW50VHJhbnNmb3JtPSJtYXRyaXgoMC45OTg5IDAgMCAwLjk5ODkgMC4yNzkzIDAuMjM4NCkiIGdyYWRpZW50VW5pdHM9InVzZXJTcGFjZU9uVXNlIj4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwIiBzdHlsZT0ic3RvcC1jb2xvcjojRUMyMjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC4xMTQ2IiBzdHlsZT0ic3RvcC1jb2xvcjojRUU0NjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC4yODI4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjE2NjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC40NTQ4IiBzdHlsZT0ic3RvcC1jb2xvcjojRjQ3QjI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC42Mjk1IiBzdHlsZT0ic3RvcC1jb2xvcjojRjY4ODI3Ii8+DQoJCQkJPHN0b3AgIG9mZnNldD0iMC44MDkiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNzkwMjYiLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIxIiBzdHlsZT0ic3RvcC1jb2xvcjojRjc5MjI2Ii8+DQoJCQk8L3JhZGlhbEdyYWRpZW50Pg0KCQkJPHBhdGggc3R5bGU9ImZpbGw6dXJsKCNTVkdJRF8wMDAwMDAzMDQ1MjM5NjYxOTc4MjcwMDU2MDAwMDAxMzc4NDMxODYwNTgzMDQwNzA2MV8pOyIgZD0iTTg2LjYsMjk3LjRsLTE1LjgtOS4zDQoJCQkJYy0yLjctMS42LTYtMS42LTguNywwbC0xNS44LDkuM2MtNS43LDMuNC0xMy0wLjgtMTMtNy40VjE0MS4yYzAtNC44LDMuOS04LjYsOC42LTguNmg1Ny43VjI5MEM5OS41LDI5Ni42LDkyLjMsMzAwLjgsODYuNiwyOTcuNA0KCQkJCXoiLz4NCgkJCQ0KCQkJCTxyYWRpYWxHcmFkaWVudCBpZD0iU1ZHSURfMDAwMDAwMzQwNTE3Mzg4MDk5NTEwNjExMTAwMDAwMTA4NzM0NTM0MDE3NTI1ODM1NjdfIiBjeD0iNjcuMTY2NSIgY3k9IjI4Ny44MDExIiByPSIxOTMuMTE3NCIgZ3JhZGllbnRUcmFuc2Zvcm09Im1hdHJpeCgwLjk5ODkgMCAwIDAuOTk4OSAwLjI3OTMgMC4yMzg0KSIgZ3JhZGllbnRVbml0cz0idXNlclNwYWNlT25Vc2UiPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjAiIHN0eWxlPSJzdG9wLWNvbG9yOiNFQzIyMjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjExNDYiIHN0eWxlPSJzdG9wLWNvbG9yOiNFRTQ2MjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjI4MjgiIHN0eWxlPSJzdG9wLWNvbG9yOiNGMTY2MjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjQ1NDgiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNDdCMjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjYyOTUiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNjg4MjciLz4NCgkJCQk8c3RvcCAgb2Zmc2V0PSIwLjgwOSIgc3R5bGU9InN0b3AtY29sb3I6I0Y3OTAyNiIvPg0KCQkJCTxzdG9wICBvZmZzZXQ9IjEiIHN0eWxlPSJzdG9wLWNvbG9yOiNGNzkyMjYiLz4NCgkJCTwvcmFkaWFsR3JhZGllbnQ+DQoJCQk8cGF0aCBzdHlsZT0iZmlsbDp1cmwoI1NWR0lEXzAwMDAwMDM0MDUxNzM4ODA5OTUxMDYxMTEwMDAwMDEwODczNDUzNDAxNzUyNTgzNTY3Xyk7IiBkPSJNMTA3LjYsMTMyLjZMMTA3LjYsMTMyLjZsLTgtMC4xdjhoMC4xDQoJCQkJQzk5LjksMTM2LjMsMTAzLjMsMTMyLjksMTA3LjYsMTMyLjZ6Ii8+DQoJCTwvZz4NCgk8L2c+DQo8L2c+DQo8L3N2Zz4NCg==" alt="Logo PU" class="h-7 w-auto object-contain shrink-0">
+          <div class="flex flex-col min-w-0">
+            <span class="font-headline text-title-md text-on-surface truncate" data-design-text-token="title-md">Pribadi Unggul</span>
+            <span class="font-body text-label-sm text-on-surface-muted truncate" data-design-text-token="label-sm">Portal Siswa</span>
+          </div>
+        </div>
+
+        <!-- Simple Student Menu -->
+        <nav class="p-md flex flex-col gap-xs" aria-label="Navigasi siswa">
+          <span class="px-md py-xs font-label text-label-sm text-on-surface-muted uppercase tracking-wider" data-design-text-token="label-sm">
+            MENU SISWA
+          </span>
+          <a href="#ringkasan" aria-current="page" class="flex items-center gap-md px-md py-sm rounded bg-primary-soft text-on-primary-soft font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">home</span>
+            <span data-design-text-token="label-lg">Ringkasan</span>
+          </a>
+          <a href="#jadwal-saya" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">calendar_month</span>
+            <span data-design-text-token="label-lg">Jadwal Saya</span>
+          </a>
+          <a href="#riwayat-akademik" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">history_edu</span>
+            <span data-design-text-token="label-lg">Riwayat Akademik</span>
+          </a>
+          <a href="#profil" class="flex items-center gap-md px-md py-sm rounded text-on-surface-subtle hover:bg-surface-subtle hover:text-on-surface font-label text-label-lg transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-[19px] shrink-0" aria-hidden="true">person</span>
+            <span data-design-text-token="label-lg">Profil</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Student Profile Card -->
+      <div class="p-md border-t border-outline-variant">
+        <div class="p-md rounded-md bg-surface border border-outline-variant flex items-center gap-md">
+          <span class="w-9 h-9 rounded-full bg-primary-soft text-on-primary-soft flex items-center justify-center font-label text-label-md shrink-0" data-design-text-token="label-md">
+            AP
+          </span>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-lg text-on-surface truncate" data-design-text-token="label-lg">Andi Pratama</span>
+            <span class="font-body text-label-md text-on-surface-muted truncate" data-design-text-token="label-md">SMPN 1 Bandung · Kls 8</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Column -->
+    <div class="flex-1 min-w-0 flex flex-col">
+
+      <!-- Top Header Bar -->
+      <header class="h-16 px-xl bg-surface-card border-b border-outline-variant flex items-center justify-between gap-lg shrink-0">
+        <div class="flex items-center gap-md min-w-0">
+          <h1 class="font-headline text-headline-md text-on-surface truncate" data-design-text-token="headline-md">
+            Ringkasan Belajar
+          </h1>
+          <span class="h-4 w-px bg-outline-variant hidden sm:inline-block"></span>
+          <span class="font-body text-body-sm text-on-surface-muted hidden sm:inline-block" data-design-text-token="body-sm">
+            Minggu, 6 Desember 2026
+          </span>
+        </div>
+
+        <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-secondary-soft text-on-secondary-soft font-label text-label-md shrink-0" data-design-text-token="label-md">
+          Semester Ganjil 2026/2027
+        </span>
+      </header>
+
+      <!-- Main Workspace -->
+      <main class="flex-1 p-xl flex flex-col gap-xl max-w-[1440px] w-full">
+
+        <!-- Hero Summary Banner Card (Subtle Soft Blue-Teal Tint) -->
+        <section aria-label="Ringkasan Kuota Belajar" class="bg-gradient-to-r from-primary-soft via-surface-card to-secondary-soft border border-outline-variant rounded-lg p-xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] flex flex-col lg:flex-row lg:items-center justify-between gap-xl">
+          <div class="flex flex-col gap-sm">
+            <div class="flex flex-wrap items-center gap-sm">
+              <span class="inline-flex items-center gap-xs px-md py-xs rounded-full bg-surface-card border border-outline-variant font-label text-label-md text-on-primary-soft" data-design-text-token="label-md">
+                <span class="material-symbols-outlined text-[15px]" aria-hidden="true">school</span>
+                <span>SMPN 1 Bandung • Kelas 8</span>
+              </span>
+              <span class="inline-flex items-center px-sm py-xs rounded-sm bg-tertiary-soft text-on-tertiary-soft font-label text-label-sm" data-design-text-token="label-sm">
+                Program Reguler
+              </span>
+            </div>
+            <h2 class="font-headline text-headline-lg text-on-surface" data-design-text-token="headline-lg">
+              Halo, Andi Pratama!
+            </h2>
+            <p class="font-body text-body-md text-on-surface-subtle max-w-prose text-pretty" data-design-text-token="body-md">
+              Kamu sudah menyelesaikan sebagian besar target belajar bulan ini. Sisa 4 sesi lagi untuk mencapai kuota penuh Desember.
+            </p>
+          </div>
+
+          <!-- Prominent Visual Progress Widget -->
+          <div class="w-full lg:w-96 bg-surface-card border border-outline-variant rounded-md p-lg flex flex-col gap-md shrink-0 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+            <div class="flex items-center justify-between gap-md">
+              <span class="font-label text-label-md text-on-surface-subtle" data-design-text-token="label-md">Kuota Sesi Bulan Ini</span>
+              <span class="font-label text-label-md text-on-primary-soft tabular-nums" data-design-text-token="label-md">75%</span>
+            </div>
+
+            <div class="flex items-baseline justify-between gap-md">
+              <p class="font-metric text-headline-md text-on-surface tabular-nums" data-design-text-token="headline-md">
+                12 dari 16 Sesi
+              </p>
+              <span class="font-body text-body-sm text-on-secondary-soft tabular-nums" data-design-text-token="body-sm">
+                4 sesi tersisa
+              </span>
+            </div>
+
+            <div class="w-full h-2.5 rounded-full bg-surface-subtle overflow-hidden" role="progressbar" aria-valuenow="75" aria-valuemin="0" aria-valuemax="100" aria-label="Kuota Sesi Bulan Ini 75%">
+              <div class="h-full w-[75%] rounded-full bg-gradient-to-r from-secondary-teal to-primary"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2-Column Content Below -->
+        <section aria-label="Jadwal dan Riwayat Akademik" class="grid grid-cols-1 lg:grid-cols-12 gap-xl items-start">
+
+          <!-- Left Card (7 cols): Jadwal Belajar Mendatang -->
+          <article class="lg:col-span-7 bg-surface-card border border-outline-variant rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col">
+            <header class="px-xl py-lg border-b border-outline-variant flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Jadwal Belajar Mendatang</h2>
+                <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Sesi bimbingan privat &amp; kelompok minggu ini</p>
+              </div>
+              <a href="#jadwal-saya" class="font-label text-label-md text-primary hover:underline shrink-0" data-design-text-token="label-md">
+                Semua Jadwal
+              </a>
+            </header>
+
+            <div class="p-xl flex flex-col gap-md">
+              <!-- Timeline Card 1 (With Material) -->
+              <div class="p-lg rounded-md border border-outline-variant bg-surface hover:border-outline transition-colors duration-state-change flex flex-col sm:flex-row sm:items-center justify-between gap-lg">
+                <div class="flex items-start sm:items-center gap-lg min-w-0">
+                  <!-- Date Badge -->
+                  <div class="w-14 py-sm rounded bg-primary-soft text-on-primary-soft flex flex-col items-center justify-center shrink-0">
+                    <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Sen</span>
+                    <span class="font-headline text-headline-md tabular-nums leading-tight" data-design-text-token="headline-md">07</span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Des</span>
+                  </div>
+
+                  <div class="flex flex-col gap-xs min-w-0">
+                    <div class="flex flex-wrap items-center gap-sm">
+                      <span class="font-label text-label-md text-primary tabular-nums" data-design-text-token="label-md">15:00 – 16:30</span>
+                      <span class="text-on-surface-muted" aria-hidden="true">·</span>
+                      <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Ruang B1</span>
+                    </div>
+                    <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Fisika — SMP</h3>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Pengajar: Ibu Ratna Dewi</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded bg-surface-card border border-outline-variant hover:border-primary text-on-surface hover:text-primary font-label text-label-md transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                    <span data-design-text-token="label-md">Unduh Materi</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Timeline Card 2 (With Material) -->
+              <div class="p-lg rounded-md border border-outline-variant bg-surface hover:border-outline transition-colors duration-state-change flex flex-col sm:flex-row sm:items-center justify-between gap-lg">
+                <div class="flex items-start sm:items-center gap-lg min-w-0">
+                  <!-- Date Badge -->
+                  <div class="w-14 py-sm rounded bg-secondary-soft text-on-secondary-soft flex flex-col items-center justify-center shrink-0">
+                    <span class="font-label text-label-sm uppercase" data-design-text-token="label-sm">Sel</span>
+                    <span class="font-headline text-headline-md tabular-nums leading-tight" data-design-text-token="headline-md">08</span>
+                    <span class="font-label text-label-sm" data-design-text-token="label-sm">Des</span>
+                  </div>
+
+                  <div class="flex flex-col gap-xs min-w-0">
+                    <div class="flex flex-wrap items-center gap-sm">
+                      <span class="font-label text-label-md text-on-secondary-soft tabular-nums" data-design-text-token="label-md">16:00 – 17:30</span>
+                      <span class="text-on-surface-muted" aria-hidden="true">·</span>
+                      <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Ruang A2</span>
+                    </div>
+                    <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Matematika — SMP</h3>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Pengajar: Budi Raharjo, S.Pd.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-sm shrink-0">
+                  <button type="button" class="inline-flex items-center justify-center gap-xs px-md py-sm rounded bg-surface-card border border-outline-variant hover:border-primary text-on-surface hover:text-primary font-label text-label-md transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">download</span>
+                    <span data-design-text-token="label-md">Unduh Materi</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Timeline Card 3 (Material pending) -->
+              <div class="p-lg rounded-md border border-outline-variant bg-surface hover:border-outline transition-colors duration-state-change flex flex-col sm:flex-row sm:items-center justify-between gap-lg">
+                <div class="flex items-start sm:items-center gap-lg min-w-0">
+                  <!-- Date Badge -->
+                  <div class="w-14 py-sm rounded bg-surface-card border border-outline-variant text-on-surface flex flex-col items-center justify-center shrink-0">
+                    <span class="font-label text-label-sm text-on-surface-muted uppercase" data-design-text-token="label-sm">Kam</span>
+                    <span class="font-headline text-headline-md tabular-nums leading-tight" data-design-text-token="headline-md">10</span>
+                    <span class="font-label text-label-sm text-on-surface-muted" data-design-text-token="label-sm">Des</span>
+                  </div>
+
+                  <div class="flex flex-col gap-xs min-w-0">
+                    <div class="flex flex-wrap items-center gap-sm">
+                      <span class="font-label text-label-md text-on-surface-subtle tabular-nums" data-design-text-token="label-md">16:00 – 17:30</span>
+                      <span class="text-on-surface-muted" aria-hidden="true">·</span>
+                      <span class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Online (Zoom)</span>
+                    </div>
+                    <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">Bahasa Inggris — SMP</h3>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">Pengajar: Siti Aminah, M.Pd.</p>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-sm shrink-0">
+                  <span class="px-md py-xs rounded-full bg-surface-subtle text-on-surface-subtle font-label text-label-md" data-design-text-token="label-md">
+                    Materi menyusul
+                  </span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Right Card (5 cols): Riwayat Akademik & Sekolah -->
+          <article class="lg:col-span-5 bg-surface-card border border-outline-variant rounded-lg shadow-[0_1px_2px_rgba(15,23,42,0.04)] overflow-hidden flex flex-col">
+            <header class="px-xl py-lg border-b border-outline-variant flex items-center justify-between gap-md">
+              <div class="flex flex-col gap-xs">
+                <h2 class="font-headline text-headline-sm text-on-surface" data-design-text-token="headline-sm">Riwayat Akademik &amp; Sekolah</h2>
+                <p class="font-body text-body-sm text-on-surface-muted" data-design-text-token="body-sm">Rekam jejak jenjang pendidikan tersimpan utuh</p>
+              </div>
+            </header>
+
+            <div class="p-xl flex flex-col">
+              <!-- Vertical Timeline -->
+              <ol class="relative border-l border-outline-variant ml-3 flex flex-col gap-xl">
+                <!-- Active Record -->
+                <li class="pl-xl relative">
+                  <span class="w-3 h-3 rounded-full bg-secondary-teal ring-4 ring-secondary-soft absolute -left-[6.5px] top-1.5" aria-hidden="true"></span>
+                  <div class="flex flex-col gap-xs">
+                    <div class="flex flex-wrap items-center gap-sm">
+                      <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">2025/2026</span>
+                      <span class="px-sm py-xs rounded-full bg-secondary-soft text-on-secondary-soft font-label text-label-sm" data-design-text-token="label-sm">Aktif</span>
+                    </div>
+                    <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">
+                      SMPN 1 Bandung (Kelas 8)
+                    </h3>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                      Fokus: Matematika, Fisika, Bahasa Inggris
+                    </p>
+                  </div>
+                </li>
+
+                <!-- Previous Record 1 -->
+                <li class="pl-xl relative">
+                  <span class="w-3 h-3 rounded-full bg-primary-soft border-2 border-primary absolute -left-[6.5px] top-1.5" aria-hidden="true"></span>
+                  <div class="flex flex-col gap-xs">
+                    <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">2024/2025</span>
+                    <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">
+                      SMPN 1 Bandung (Kelas 7)
+                    </h3>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                      Total 142 sesi selesai · Arsip tersimpan
+                    </p>
+                  </div>
+                </li>
+
+                <!-- Previous Record 2 -->
+                <li class="pl-xl relative">
+                  <span class="w-3 h-3 rounded-full bg-surface-subtle border-2 border-outline absolute -left-[6.5px] top-1.5" aria-hidden="true"></span>
+                  <div class="flex flex-col gap-xs">
+                    <span class="font-label text-label-md text-on-surface-muted tabular-nums" data-design-text-token="label-md">2023/2024</span>
+                    <h3 class="font-headline text-title-md text-on-surface" data-design-text-token="title-md">
+                      SDN 02 Merdeka (Kelas 6)
+                    </h3>
+                    <p class="font-body text-body-sm text-on-surface-subtle" data-design-text-token="body-sm">
+                      Persiapan Ujian Sekolah · Arsip tersimpan
+                    </p>
+                  </div>
+                </li>
+              </ol>
+            </div>
+          </article>
+
+        </section>
+
+      </main>
+    </div>
+
+  </div>
+
+
+</body></html>
