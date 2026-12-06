@@ -47,6 +47,7 @@ export interface TeacherItem {
   id: string;
   bio: string | null;
   historicalCount: number;
+  pendingSchedulesCount: number;
   user: {
     id: string;
     identifier: string;
@@ -875,6 +876,8 @@ export function TeachersManager({
                 const isTargetAdmin = teacher.user.roles.includes("ADMIN");
                 const canMutateTargetStatus =
                   !isSelf && (!isTargetAdmin || isAdmin);
+                const hasPendingSchedules =
+                  teacher.user.isActive && teacher.pendingSchedulesCount > 0;
                 const canDeleteTarget =
                   canMutateTargetStatus && teacher.historicalCount === 0;
                 const isConfirmingDelete =
@@ -908,6 +911,12 @@ export function TeachersManager({
                           {ROLE_LABELS[role]}
                         </span>
                       ))}
+                      {teacher.pendingSchedulesCount > 0 && (
+                        <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                          {teacher.pendingSchedulesCount} jadwal belum
+                          terlaksana
+                        </span>
+                      )}
                     </div>
 
                     <p className="text-xs text-muted-foreground">
@@ -982,13 +991,19 @@ export function TeachersManager({
                       }
                       size="sm"
                       onClick={() => handleToggleStatus(teacher.id)}
-                      disabled={isBusy || !canMutateTargetStatus}
+                      disabled={
+                        isBusy ||
+                        !canMutateTargetStatus ||
+                        hasPendingSchedules
+                      }
                       title={
                         isSelf
                           ? "Tidak dapat menonaktifkan akun sendiri"
                           : isTargetAdmin && !isAdmin
                             ? "Hanya ADMIN yang dapat mengubah status akun ADMIN"
-                            : undefined
+                            : hasPendingSchedules
+                              ? `Guru tidak dapat dinonaktifkan karena masih memiliki ${teacher.pendingSchedulesCount} jadwal mengajar yang belum terlaksana`
+                              : undefined
                       }
                     >
                       <Power className="size-3.5" />
