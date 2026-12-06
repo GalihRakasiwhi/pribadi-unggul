@@ -2,10 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Power, School, X } from "lucide-react";
+import { Pencil, Plus, Power, School, Trash2, X } from "lucide-react";
 import {
   addAcademicHistoryAction,
   createStudentAction,
+  deleteStudentAction,
   toggleStudentStatusAction,
   updateStudentAction,
 } from "@/actions/student.actions";
@@ -19,7 +20,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { EducationLevel, Gender } from "@/generated/prisma/enums";
+import type { EducationLevel, Gender, Role } from "@/generated/prisma/enums";
 import {
   academicHistorySchema,
   createStudentSchema,
@@ -42,6 +43,7 @@ export interface StudentItem {
   parentName: string | null;
   parentPhone: string | null;
   monthlyTarget: number;
+  historicalCount: number;
   user: {
     id: string;
     identifier: string;
@@ -51,6 +53,7 @@ export interface StudentItem {
     gender: Gender;
     phone: string | null;
     address: string | null;
+    roles: Role[];
     isActive: boolean;
   };
   academicHistories: StudentHistoryItem[];
@@ -101,12 +104,16 @@ const EMPTY_FORM: StudentFormState = {
 interface StudentsManagerProps {
   students: StudentItem[];
   schools: MasterSchoolOption[];
+  currentUserId: string;
+  isAdmin: boolean;
   canEditIdentifier: boolean;
 }
 
 export function StudentsManager({
   students,
   schools,
+  currentUserId,
+  isAdmin,
   canEditIdentifier,
 }: StudentsManagerProps) {
   const router = useRouter();
@@ -120,6 +127,10 @@ export function StudentsManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<StudentFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [confirmDeleteStudentId, setConfirmDeleteStudentId] = useState<
+    string | null
+  >(null);
   const [isBusy, setIsBusy] = useState(false);
 
   // State Panel Riwayat Sekolah
@@ -232,6 +243,7 @@ export function StudentsManager({
 
   async function handleToggleStatus(studentId: string) {
     setFormError(null);
+    setSuccessMsg(null);
     setIsBusy(true);
     try {
       const result = await toggleStudentStatusAction(studentId);
@@ -239,6 +251,26 @@ export function StudentsManager({
         setFormError(result.error ?? "Gagal mengubah status akun siswa.");
         return;
       }
+      setSuccessMsg("Status akun siswa berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleDeleteStudent(studentId: string) {
+    setFormError(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await deleteStudentAction(studentId);
+      if (!result.success) {
+        setFormError(result.error ?? "Gagal menghapus akun siswa.");
+        setConfirmDeleteStudentId(null);
+        return;
+      }
+      setConfirmDeleteStudentId(null);
+      setSuccessMsg("Akun siswa berhasil dihapus permanen.");
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -308,6 +340,15 @@ export function StudentsManager({
           className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           {formError}
+        </div>
+      )}
+
+      {successMsg && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+        >
+          {successMsg}
         </div>
       )}
 
@@ -833,6 +874,14 @@ export function StudentsManager({
                 const currentSchool = student.academicHistories.find(
                   (h) => h.isCurrent
                 );
+                const isSelf = student.user.id === currentUserId;
+                const isTargetAdmin = student.user.roles.includes("ADMIN");
+                const canMutateTargetStatus =
+                  !isSelf && (!isTargetAdmin || isAdmin);
+                const canDeleteTarget =
+                  canMutateTargetStatus && student.historicalCount === 0;
+                const isConfirmingDelete =
+                  confirmDeleteStudentId === student.id;
 
                 return (
                   <div
@@ -883,6 +932,14 @@ export function StudentsManager({
                             : "Belum tercatat"}
                         </span>
                       </p>
+
+                      {student.historicalCount > 0 && (
+                        <p className="text-xs text-muted-foreground">
+                          Memiliki {student.historicalCount} riwayat data
+                          operasional (gunakan Nonaktifkan untuk menjaga
+                          histori)
+                        </p>
+                      )}
                     </div>
 
                     <div className="flex flex-wrap items-center gap-2">
@@ -911,15 +968,65 @@ export function StudentsManager({
                       <Button
                         type="button"
                         variant={
-                          student.user.isActive ? "destructive" : "secondary"
+                          student.user.isActive ? "secondary" : "outline"
                         }
                         size="sm"
                         onClick={() => handleToggleStatus(student.id)}
-                        disabled={isBusy}
+                        disabled={isBusy || !canMutateTargetStatus}
+                        title={
+                          isSelf
+                            ? "Tidak dapat menonaktifkan akun sendiri"
+                            : isTargetAdmin && !isAdmin
+                              ? "Hanya ADMIN yang dapat mengubah status akun ADMIN"
+                              : undefined
+                        }
                       >
                         <Power className="size-3.5" />
                         {student.user.isActive ? "Nonaktifkan" : "Aktifkan"}
                       </Button>
+
+                      {isConfirmingDelete ? (
+                        <div className="flex items-center gap-1">
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="sm"
+                            onClick={() => handleDeleteStudent(student.id)}
+                            disabled={isBusy}
+                          >
+                            Ya, Hapus
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => setConfirmDeleteStudentId(null)}
+                            disabled={isBusy}
+                          >
+                            Batal
+                          </Button>
+                        </div>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => setConfirmDeleteStudentId(student.id)}
+                          disabled={isBusy || !canDeleteTarget}
+                          title={
+                            isSelf
+                              ? "Tidak dapat menghapus akun sendiri"
+                              : isTargetAdmin && !isAdmin
+                                ? "Hanya ADMIN yang dapat menghapus akun ADMIN"
+                                : student.historicalCount > 0
+                                  ? "Siswa sudah memiliki riwayat data operasional; gunakan Nonaktifkan"
+                                  : "Hapus akun siswa permanen"
+                          }
+                        >
+                          <Trash2 className="size-3.5" />
+                          Hapus
+                        </Button>
+                      )}
                     </div>
                   </div>
                 );

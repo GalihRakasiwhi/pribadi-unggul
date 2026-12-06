@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import {
   createTeacherAction,
+  deleteTeacherAction,
   deleteTeacherRateAction,
   toggleTeacherStatusAction,
   updateTeacherAction,
@@ -45,6 +46,7 @@ export interface TeacherRateItem {
 export interface TeacherItem {
   id: string;
   bio: string | null;
+  historicalCount: number;
   user: {
     id: string;
     identifier: string;
@@ -115,6 +117,8 @@ interface TeachersManagerProps {
   teachers: TeacherItem[];
   subjects: MasterSubjectOption[];
   gradeLevels: MasterGradeOption[];
+  currentUserId: string;
+  isAdmin: boolean;
   canEditIdentifier: boolean;
   canManageTeacherStaffRole: boolean;
 }
@@ -123,6 +127,8 @@ export function TeachersManager({
   teachers,
   subjects,
   gradeLevels,
+  currentUserId,
+  isAdmin,
   canEditIdentifier,
   canManageTeacherStaffRole,
 }: TeachersManagerProps) {
@@ -135,6 +141,10 @@ export function TeachersManager({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<TeacherFormState>(EMPTY_FORM);
   const [formError, setFormError] = useState<string | null>(null);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [confirmDeleteTeacherId, setConfirmDeleteTeacherId] = useState<
+    string | null
+  >(null);
   const [isBusy, setIsBusy] = useState(false);
 
   // State Panel Tarif Guru
@@ -236,6 +246,7 @@ export function TeachersManager({
 
   async function handleToggleStatus(teacherId: string) {
     setFormError(null);
+    setSuccessMsg(null);
     setIsBusy(true);
     try {
       const result = await toggleTeacherStatusAction(teacherId);
@@ -243,6 +254,26 @@ export function TeachersManager({
         setFormError(result.error ?? "Gagal mengubah status akun guru.");
         return;
       }
+      setSuccessMsg("Status akun guru berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleDeleteTeacher(teacherId: string) {
+    setFormError(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await deleteTeacherAction(teacherId);
+      if (!result.success) {
+        setFormError(result.error ?? "Gagal menghapus akun guru.");
+        setConfirmDeleteTeacherId(null);
+        return;
+      }
+      setConfirmDeleteTeacherId(null);
+      setSuccessMsg("Akun guru berhasil dihapus permanen.");
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -329,6 +360,15 @@ export function TeachersManager({
           className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
         >
           {formError}
+        </div>
+      )}
+
+      {successMsg && (
+        <div
+          role="status"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+        >
+          {successMsg}
         </div>
       )}
 
@@ -830,7 +870,17 @@ export function TeachersManager({
             </p>
           ) : (
             <div className="divide-y">
-              {filteredTeachers.map((teacher) => (
+              {filteredTeachers.map((teacher) => {
+                const isSelf = teacher.user.id === currentUserId;
+                const isTargetAdmin = teacher.user.roles.includes("ADMIN");
+                const canMutateTargetStatus =
+                  !isSelf && (!isTargetAdmin || isAdmin);
+                const canDeleteTarget =
+                  canMutateTargetStatus && teacher.historicalCount === 0;
+                const isConfirmingDelete =
+                  confirmDeleteTeacherId === teacher.id;
+
+                return (
                 <div
                   key={teacher.id}
                   className="flex flex-col gap-3 py-3.5 lg:flex-row lg:items-center lg:justify-between"
@@ -890,6 +940,13 @@ export function TeachersManager({
                         {teacher.rates.length} entri
                       </span>
                     </p>
+
+                    {teacher.historicalCount > 0 && (
+                      <p className="text-xs text-muted-foreground">
+                        Memiliki {teacher.historicalCount} riwayat data
+                        operasional (gunakan Nonaktifkan untuk menjaga histori)
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
@@ -921,18 +978,69 @@ export function TeachersManager({
                     <Button
                       type="button"
                       variant={
-                        teacher.user.isActive ? "destructive" : "secondary"
+                        teacher.user.isActive ? "secondary" : "outline"
                       }
                       size="sm"
                       onClick={() => handleToggleStatus(teacher.id)}
-                      disabled={isBusy}
+                      disabled={isBusy || !canMutateTargetStatus}
+                      title={
+                        isSelf
+                          ? "Tidak dapat menonaktifkan akun sendiri"
+                          : isTargetAdmin && !isAdmin
+                            ? "Hanya ADMIN yang dapat mengubah status akun ADMIN"
+                            : undefined
+                      }
                     >
                       <Power className="size-3.5" />
                       {teacher.user.isActive ? "Nonaktifkan" : "Aktifkan"}
                     </Button>
+
+                    {isConfirmingDelete ? (
+                      <div className="flex items-center gap-1">
+                        <Button
+                          type="button"
+                          variant="destructive"
+                          size="sm"
+                          onClick={() => handleDeleteTeacher(teacher.id)}
+                          disabled={isBusy}
+                        >
+                          Ya, Hapus
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => setConfirmDeleteTeacherId(null)}
+                          disabled={isBusy}
+                        >
+                          Batal
+                        </Button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => setConfirmDeleteTeacherId(teacher.id)}
+                        disabled={isBusy || !canDeleteTarget}
+                        title={
+                          isSelf
+                            ? "Tidak dapat menghapus akun sendiri"
+                            : isTargetAdmin && !isAdmin
+                              ? "Hanya ADMIN yang dapat menghapus akun ADMIN"
+                              : teacher.historicalCount > 0
+                                ? "Guru sudah memiliki riwayat data operasional; gunakan Nonaktifkan"
+                                : "Hapus akun guru permanen"
+                        }
+                      >
+                        <Trash2 className="size-3.5" />
+                        Hapus
+                      </Button>
+                    )}
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </CardContent>

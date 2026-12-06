@@ -24,6 +24,9 @@ export default async function StaffTeachersPage() {
       select: {
         id: true,
         bio: true,
+        _count: {
+          select: { schedules: true },
+        },
         user: {
           select: {
             id: true,
@@ -36,6 +39,19 @@ export default async function StaffTeachersPage() {
             address: true,
             roles: true,
             isActive: true,
+            _count: {
+              select: { uploadedDocumentations: true },
+            },
+            studentProfile: {
+              select: {
+                _count: {
+                  select: {
+                    scheduleItems: true,
+                    academicHistories: true,
+                  },
+                },
+              },
+            },
           },
         },
         subjects: {
@@ -71,20 +87,42 @@ export default async function StaffTeachersPage() {
     }),
   ]);
 
-  const teachers = teacherRows.map((row) => ({
-    id: row.id,
-    bio: row.bio,
-    user: row.user,
-    subjects: row.subjects.map((item) => item.subject),
-    grades: row.grades.map((item) => item.gradeLevel),
-    rates: row.rates,
-  }));
+  const teachers = teacherRows.map((row) => {
+    const historicalCount =
+      row._count.schedules +
+      row.user._count.uploadedDocumentations +
+      (row.user.studentProfile?._count.scheduleItems ?? 0) +
+      (row.user.studentProfile?._count.academicHistories ?? 0);
+
+    return {
+      id: row.id,
+      bio: row.bio,
+      historicalCount,
+      user: {
+        id: row.user.id,
+        identifier: row.user.identifier,
+        email: row.user.email,
+        username: row.user.username,
+        fullName: row.user.fullName,
+        gender: row.user.gender,
+        phone: row.user.phone,
+        address: row.user.address,
+        roles: row.user.roles,
+        isActive: row.user.isActive,
+      },
+      subjects: row.subjects.map((item) => item.subject),
+      grades: row.grades.map((item) => item.gradeLevel),
+      rates: row.rates,
+    };
+  });
 
   return (
     <TeachersManager
       teachers={teachers}
       subjects={subjects}
       gradeLevels={gradeLevels}
+      currentUserId={user.id}
+      isAdmin={user.roles.includes("ADMIN")}
       canEditIdentifier={user.roles.includes("ADMIN")}
       canManageTeacherStaffRole={canManageTeacherStaffRole}
     />
