@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  GraduationCap,
   Pencil,
   Plus,
   Power,
@@ -10,6 +11,10 @@ import {
   Wallet,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   createTeacherAction,
   deleteTeacherAction,
@@ -338,27 +343,21 @@ export function TeachersManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Manajemen Guru &amp; Tarif
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola akun guru, penugasan mapel/jenjang, dan tarif per sesi
-            berdasarkan jenjang serta tahun berlaku.
-          </p>
-        </div>
-
-        <Button type="button" onClick={openCreateForm}>
-          <Plus className="size-4" />
-          Tambah Guru
-        </Button>
-      </div>
+      <PageHeader
+        title="Manajemen Guru & Tarif"
+        description="Kelola akun guru, penugasan mapel/jenjang, dan tarif per sesi berdasarkan jenjang serta tahun berlaku."
+        action={
+          <Button type="button" onClick={openCreateForm}>
+            <Plus className="size-4" />
+            Tambah Guru
+          </Button>
+        }
+      />
 
       {formError && !isFormOpen && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {formError}
         </div>
@@ -367,7 +366,7 @@ export function TeachersManager({
       {successMsg && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
         >
           {successMsg}
         </div>
@@ -404,7 +403,7 @@ export function TeachersManager({
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {formError}
                 </div>
@@ -458,7 +457,7 @@ export function TeachersManager({
                       })
                     }
                     disabled={isBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="MALE">Laki-laki</option>
                     <option value="FEMALE">Perempuan</option>
@@ -736,7 +735,7 @@ export function TeachersManager({
                     setRateLevel(e.target.value as EducationLevel)
                   }
                   disabled={isRateBusy}
-                  className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                  className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <option value="SD">SD</option>
                   <option value="SMP">SMP</option>
@@ -779,7 +778,7 @@ export function TeachersManager({
             {rateError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {rateError}
               </div>
@@ -797,13 +796,11 @@ export function TeachersManager({
                     className="flex items-center justify-between gap-3 px-3 py-2.5"
                   >
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
                         {rate.effectiveYear}
                       </span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-                        {rate.educationLevel}
-                      </span>
-                      <span className="font-semibold">
+                      <LevelBadge level={rate.educationLevel} />
+                      <span className="font-semibold tabular-nums">
                         {formatRupiah(rate.ratePerSession)}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -855,7 +852,7 @@ export function TeachersManager({
                   )
                 }
                 aria-label="Filter status akun"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Status</option>
                 <option value="ACTIVE">Aktif</option>
@@ -866,9 +863,12 @@ export function TeachersManager({
         </CardHeader>
         <CardContent>
           {filteredTeachers.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada data guru yang sesuai.
-            </p>
+            <EmptyState
+              icon={GraduationCap}
+              title="Belum ada data guru yang sesuai"
+              description="Tambahkan guru baru atau ubah filter pencarian di atas."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {filteredTeachers.map((teacher) => {
@@ -891,28 +891,22 @@ export function TeachersManager({
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{teacher.user.fullName}</p>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium">
                         {teacher.user.identifier}
                       </span>
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-medium ${
-                          teacher.user.isActive
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                            : "bg-destructive/15 text-destructive"
-                        }`}
-                      >
-                        {teacher.user.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
+                      <StatusBadge
+                        status={teacher.user.isActive ? "aktif" : "nonaktif"}
+                      />
                       {teacher.user.roles.map((role) => (
                         <span
                           key={role}
-                          className="rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                          className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground"
                         >
                           {ROLE_LABELS[role]}
                         </span>
                       ))}
                       {teacher.pendingSchedulesCount > 0 && (
-                        <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                        <span className="rounded-md border border-brand-orange/25 bg-brand-orange-soft px-2 py-0.5 text-[11px] font-medium text-brand-orange-soft-foreground tabular-nums">
                           {teacher.pendingSchedulesCount} jadwal belum
                           terlaksana
                         </span>

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Lock, Trash2, Upload, User as UserIcon } from "lucide-react";
+import { PageHeader } from "@/components/shared/page-header";
 import { updateStudentSelfProfileAction } from "@/actions/student-profile.actions";
 import { Button } from "@/components/ui/button";
 import {
@@ -160,12 +161,10 @@ export function StudentProfileForm({ profile }: StudentProfileFormProps) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Profil Siswa</h1>
-        <p className="text-sm text-muted-foreground">
-          Perbarui data kontak, informasi orang tua/wali, dan foto profil Anda.
-        </p>
-      </div>
+      <PageHeader
+        title="Profil Siswa"
+        description="Perbarui data kontak, informasi orang tua/wali, dan foto profil Anda."
+      />
 
       {/* Data Administratif Terkunci */}
       <Card>
@@ -223,7 +222,7 @@ export function StudentProfileForm({ profile }: StudentProfileFormProps) {
             {errorMsg && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {errorMsg}
               </div>
@@ -232,7 +231,7 @@ export function StudentProfileForm({ profile }: StudentProfileFormProps) {
             {successMsg && (
               <div
                 role="status"
-                className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+                className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
               >
                 {successMsg}
               </div>
