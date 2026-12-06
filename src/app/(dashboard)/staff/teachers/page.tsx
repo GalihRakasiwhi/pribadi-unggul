@@ -18,8 +18,9 @@ export default async function StaffTeachersPage() {
     );
   }
 
-  const [teacherRows, subjects, gradeLevels] = await Promise.all([
-    prisma.teacherProfile.findMany({
+  const [teacherRows, subjects, gradeLevels, pendingScheduleGroups] =
+    await Promise.all([
+      prisma.teacherProfile.findMany({
       orderBy: { user: { fullName: "asc" } },
       select: {
         id: true,
@@ -85,7 +86,16 @@ export default async function StaffTeachersPage() {
       orderBy: [{ level: "asc" }, { name: "asc" }],
       select: { id: true, name: true, level: true },
     }),
+    prisma.schedule.groupBy({
+      by: ["teacherId"],
+      where: { isCompleted: false },
+      _count: { _all: true },
+    }),
   ]);
+
+  const pendingSchedulesMap = new Map<string, number>(
+    pendingScheduleGroups.map((item) => [item.teacherId, item._count._all])
+  );
 
   const teachers = teacherRows.map((row) => {
     const historicalCount =
@@ -98,6 +108,7 @@ export default async function StaffTeachersPage() {
       id: row.id,
       bio: row.bio,
       historicalCount,
+      pendingSchedulesCount: pendingSchedulesMap.get(row.id) ?? 0,
       user: {
         id: row.user.id,
         identifier: row.user.identifier,

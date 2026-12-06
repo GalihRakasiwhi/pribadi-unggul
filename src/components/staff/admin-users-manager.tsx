@@ -44,6 +44,7 @@ export interface AdminUserListItem {
   canAssistSessionInput: boolean;
   canManageTeacherStaffRole: boolean;
   historicalCount: number;
+  pendingTeacherSchedulesCount: number;
 }
 
 const ALL_ROLES: Role[] = ["STAFF", "ADMIN", "TEACHER", "STUDENT"];
@@ -675,6 +676,8 @@ export function AdminUsersManager({
                 const isEditingRoles = editingRolesUserId === u.id;
                 const isEditingIdentifier = editingIdentifierUserId === u.id;
                 const isConfirmingDelete = confirmDeleteUserId === u.id;
+                const hasPendingTeacherSchedules =
+                  u.isActive && u.pendingTeacherSchedulesCount > 0;
 
                 return (
                   <div key={u.id} className="space-y-3 py-3.5">
@@ -723,6 +726,12 @@ export function AdminUsersManager({
                                 Izin Role Staff Guru
                               </span>
                             )}
+                          {u.pendingTeacherSchedulesCount > 0 && (
+                            <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                              {u.pendingTeacherSchedulesCount} jadwal guru belum
+                              terlaksana
+                            </span>
+                          )}
                         </div>
 
                         <p className="text-xs text-muted-foreground">
@@ -832,7 +841,12 @@ export function AdminUsersManager({
                               variant={u.isActive ? "secondary" : "outline"}
                               size="sm"
                               onClick={() => handleToggleStatus(u.id)}
-                              disabled={isBusy}
+                              disabled={isBusy || hasPendingTeacherSchedules}
+                              title={
+                                hasPendingTeacherSchedules
+                                  ? `Guru tidak dapat dinonaktifkan karena masih memiliki ${u.pendingTeacherSchedulesCount} jadwal mengajar yang belum terlaksana`
+                                  : undefined
+                              }
                             >
                               <Power className="size-3.5" />
                               {u.isActive ? "Nonaktifkan" : "Aktifkan"}

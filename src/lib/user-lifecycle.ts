@@ -35,7 +35,14 @@ export async function safeToggleUserActiveStatus(params: {
 
   const target = await prisma.user.findUnique({
     where: { id: targetUserId },
-    select: { id: true, isActive: true, roles: true },
+    select: {
+      id: true,
+      isActive: true,
+      roles: true,
+      teacherProfile: {
+        select: { id: true },
+      },
+    },
   });
 
   if (!target) {
@@ -56,6 +63,23 @@ export async function safeToggleUserActiveStatus(params: {
       return {
         success: false,
         error: "Tidak dapat menonaktifkan satu-satunya akun ADMIN yang aktif.",
+      };
+    }
+  }
+
+  // Blokir penonaktifan guru jika masih ada jadwal mengajar yang belum terlaksana
+  if (target.isActive && target.teacherProfile) {
+    const pendingSchedulesCount = await prisma.schedule.count({
+      where: {
+        teacherId: target.teacherProfile.id,
+        isCompleted: false,
+      },
+    });
+
+    if (pendingSchedulesCount > 0) {
+      return {
+        success: false,
+        error: `Guru tidak dapat dinonaktifkan karena masih memiliki ${pendingSchedulesCount} jadwal mengajar yang belum terlaksana. Silakan alihkan atau selesaikan jadwal tersebut terlebih dahulu.`,
       };
     }
   }
