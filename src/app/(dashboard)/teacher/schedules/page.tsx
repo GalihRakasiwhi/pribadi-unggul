@@ -23,6 +23,28 @@ function getMonthRange(month: string): { monthStart: Date; monthEnd: Date } {
   return { monthStart, monthEnd };
 }
 
+function getTodayWibDateString(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
+function getTeacherSchedulePriority(
+  item: { isCompleted: boolean; sessionDate: string },
+  todayDate: string
+): number {
+  if (!item.isCompleted && item.sessionDate < todayDate) {
+    return 0; // Paling atas: belum selesai & tanggal sudah lewat
+  }
+  if (!item.isCompleted) {
+    return 1; // Kedua: belum selesai & hari ini / mendatang
+  }
+  return 2; // Terakhir: sudah terlaksana
+}
+
 export default async function TeacherSchedulesPage({
   searchParams,
 }: TeacherSchedulesPageProps) {
@@ -52,6 +74,7 @@ export default async function TeacherSchedulesPage({
   const resolvedParams = await searchParams;
   const month = resolveMonthParam(resolvedParams.month);
   const { monthStart, monthEnd } = getMonthRange(month);
+  const todayDate = getTodayWibDateString();
 
   const scheduleRows = await prisma.schedule.findMany({
     where: {
@@ -61,11 +84,11 @@ export default async function TeacherSchedulesPage({
         lt: monthEnd,
       },
     },
-    orderBy: [{ sessionDate: "asc" }, { sessionTime: { startTime: "asc" } }],
+    orderBy: [{ sessionDate: "desc" }, { sessionTime: { startTime: "asc" } }],
     select: {
       id: true,
       sessionDate: true,
-      sessionTime: { select: { label: true } },
+      sessionTime: { select: { label: true, startTime: true } },
       subject: { select: { name: true } },
       gradeLevel: { select: { name: true } },
       isCompleted: true,
@@ -90,26 +113,53 @@ export default async function TeacherSchedulesPage({
     },
   });
 
-  const schedules = scheduleRows.map((row) => ({
-    id: row.id,
-    sessionDate: row.sessionDate.toISOString().slice(0, 10),
-    sessionTimeLabel: row.sessionTime.label,
-    subjectName: row.subject.name,
-    gradeLevelName: row.gradeLevel.name,
-    isCompleted: row.isCompleted,
-    topicSummary: row.topicSummary,
-    materialUrl: row.materialUrl,
-    materialName: row.materialName,
-    notes: row.notes,
-    students: row.students.map((s) => ({
-      id: s.id,
-      studentId: s.studentId,
-      fullName: s.student.user.fullName,
-      identifier: s.student.user.identifier,
-      status: s.status,
-      notes: s.notes,
-    })),
-  }));
+  const schedules = scheduleRows
+    .map((row) => ({
+      id: row.id,
+      sessionDate: row.sessionDate.toISOString().slice(0, 10),
+      sessionStartTime: row.sessionTime.startTime,
+      sessionTimeLabel: row.sessionTime.label,
+      subjectName: row.subject.name,
+      gradeLevelName: row.gradeLevel.name,
+      isCompleted: row.isCompleted,
+      topicSummary: row.topicSummary,
+      materialUrl: row.materialUrl,
+      materialName: row.materialName,
+      notes: row.notes,
+      students: row.students.map((s) => ({
+        id: s.id,
+        studentId: s.studentId,
+        fullName: s.student.user.fullName,
+        identifier: s.student.user.identifier,
+        status: s.status,
+        notes: s.notes,
+      })),
+    }))
+    .sort((a, b) => {
+      const priorityDiff =
+        getTeacherSchedulePriority(a, todayDate) -
+        getTeacherSchedulePriority(b, todayDate);
+      if (priorityDiff !== 0) {
+        return priorityDiff;
+      }
 
-  return <TeacherSchedulesManager month={month} schedules={schedules} />;
+      const dateDiff = b.sessionDate.localeCompare(a.sessionDate);
+      if (dateDiff !== 0) {
+        return dateDiff;
+      }
+
+      return a.sessionStartTime.localeCompare(b.sessionStartTime);
+    })
+    .map(({ sessionStartTime: _sessionStartTime, ...rest }) => {
+      void _sessionStartTime;
+      return rest;
+    });
+
+  return (
+    <TeacherSchedulesManager
+      month={month}
+      todayDate={todayDate}
+      schedules={schedules}
+    />
+  );
 }
