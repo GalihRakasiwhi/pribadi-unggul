@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { BookOpen, GraduationCap, Pencil, Plus, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   createGradeLevelAction,
   createSubjectAction,
@@ -165,14 +168,10 @@ export function AcademicsManager({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Master Mapel &amp; Jenjang
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Kelola daftar mata pelajaran dan tingkatan kelas (SD, SMP, SMA).
-        </p>
-      </div>
+      <PageHeader
+        title="Master Mapel & Jenjang"
+        description="Kelola daftar mata pelajaran dan tingkatan kelas (SD, SMP, SMA)."
+      />
 
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Section Mata Pelajaran */}
@@ -227,16 +226,19 @@ export function AcademicsManager({
             {subjectError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {subjectError}
               </div>
             )}
 
             {subjects.length === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                Belum ada mata pelajaran.
-              </p>
+              <EmptyState
+                icon={BookOpen}
+                title="Belum ada mata pelajaran"
+                description="Tambahkan mata pelajaran pertama melalui form di atas."
+                className="border-0 bg-transparent py-6"
+              />
             ) : (
               <div className="divide-y">
                 {subjects.map((subject) => (
@@ -335,7 +337,7 @@ export function AcademicsManager({
                 }
                 disabled={isGradeBusy}
                 aria-label="Jenjang pendidikan"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <option value="SD">SD</option>
                 <option value="SMP">SMP</option>
@@ -368,16 +370,19 @@ export function AcademicsManager({
             {gradeError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {gradeError}
               </div>
             )}
 
             {gradeLevels.length === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                Belum ada tingkatan kelas.
-              </p>
+              <EmptyState
+                icon={GraduationCap}
+                title="Belum ada tingkatan kelas"
+                description="Tambahkan tingkatan kelas untuk jenjang SD, SMP, atau SMA."
+                className="border-0 bg-transparent py-6"
+              />
             ) : (
               <div className="divide-y">
                 {gradeLevels.map((grade) => (
@@ -387,9 +392,7 @@ export function AcademicsManager({
                   >
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium">{grade.name}</span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-                        {grade.level}
-                      </span>
+                      <LevelBadge level={grade.level} />
                     </div>
                     <div className="flex items-center gap-1.5">
                       <Button

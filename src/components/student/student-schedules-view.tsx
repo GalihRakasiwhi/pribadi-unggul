@@ -9,6 +9,9 @@ import {
   FileText,
   GraduationCap,
 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   Card,
   CardContent,
@@ -45,10 +48,11 @@ const ATTENDANCE_LABELS: Record<AttendanceStatus, string> = {
 
 const ATTENDANCE_BADGE_CLASSES: Record<AttendanceStatus, string> = {
   HADIR:
-    "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400",
-  IZIN: "bg-blue-500/15 text-blue-700 dark:text-blue-400",
-  SAKIT: "bg-amber-500/15 text-amber-700 dark:text-amber-400",
-  ALPA: "bg-destructive/15 text-destructive",
+    "border border-brand-teal/20 bg-brand-teal-soft text-brand-teal-soft-foreground",
+  IZIN: "border border-primary/20 bg-primary-soft text-primary-soft-foreground",
+  SAKIT:
+    "border border-brand-orange/25 bg-brand-orange-soft text-brand-orange-soft-foreground",
+  ALPA: "border border-destructive/20 bg-destructive-soft text-destructive-soft-foreground",
 };
 
 function formatDisplayDate(dateStr: string): string {
@@ -125,56 +129,50 @@ export function StudentSchedulesView({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Jadwal, Kehadiran &amp; Materi
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Pantau progres sesi bulanan, riwayat kehadiran, ringkasan materi,
-            dan file materi dari guru.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Label
-            htmlFor="student-month-picker"
-            className="text-xs text-muted-foreground"
-          >
-            Bulan:
-          </Label>
-          <Input
-            id="student-month-picker"
-            type="month"
-            value={month}
-            onChange={(e) => {
-              if (e.target.value) {
-                router.push(`/student/schedules?month=${e.target.value}`);
-              }
-            }}
-            className="w-40"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title="Jadwal, Kehadiran & Materi"
+        description="Pantau progres sesi bulanan, riwayat kehadiran, ringkasan materi, dan file materi dari guru."
+        action={
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="student-month-picker"
+              className="text-xs text-muted-foreground"
+            >
+              Bulan:
+            </Label>
+            <Input
+              id="student-month-picker"
+              type="month"
+              value={month}
+              onChange={(e) => {
+                if (e.target.value) {
+                  router.push(`/student/schedules?month=${e.target.value}`);
+                }
+              }}
+              className="w-40"
+            />
+          </div>
+        }
+      />
 
       {/* Ringkasan Bulanan */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Progres Sesi Bulan {month}</CardDescription>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold tabular-nums">
               {totalSessions} / {monthlyTarget} sesi
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">
-            <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+            <div className="h-2 w-full overflow-hidden rounded-full bg-secondary">
               <div
                 className={`h-full transition-all ${
                   diff > 0
-                    ? "bg-blue-600"
+                    ? "bg-primary"
                     : diff === 0
-                      ? "bg-emerald-600"
-                      : "bg-primary"
+                      ? "bg-brand-teal"
+                      : "bg-gradient-to-r from-brand-teal to-primary"
                 }`}
                 style={{ width: `${progressPercent}%` }}
               />
@@ -186,19 +184,19 @@ export function StudentSchedulesView({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Rekap Kehadiran</CardDescription>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold tabular-nums">
               {countsByStatus.HADIR} Hadir
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="rounded bg-muted px-2 py-0.5">
+            <div className="flex flex-wrap gap-1.5 text-xs tabular-nums">
+              <span className="rounded-md bg-secondary px-2 py-0.5">
                 Izin: {countsByStatus.IZIN}
               </span>
-              <span className="rounded bg-muted px-2 py-0.5">
+              <span className="rounded-md bg-secondary px-2 py-0.5">
                 Sakit: {countsByStatus.SAKIT}
               </span>
-              <span className="rounded bg-muted px-2 py-0.5">
+              <span className="rounded-md bg-secondary px-2 py-0.5">
                 Alpa: {countsByStatus.ALPA}
               </span>
             </div>
@@ -208,8 +206,8 @@ export function StudentSchedulesView({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>File Materi Tersedia</CardDescription>
-            <CardTitle className="flex items-center gap-2 text-2xl font-bold">
-              <BookOpen className="size-5 text-muted-foreground" />
+            <CardTitle className="flex items-center gap-2 text-2xl font-bold tabular-nums">
+              <BookOpen className="size-5 text-primary" />
               {materialCount} materi
             </CardTitle>
           </CardHeader>
@@ -247,7 +245,7 @@ export function StudentSchedulesView({
                   setStatusFilter(e.target.value as "ALL" | AttendanceStatus)
                 }
                 aria-label="Filter status kehadiran"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Kehadiran</option>
                 <option value="HADIR">Hadir</option>
@@ -269,26 +267,30 @@ export function StudentSchedulesView({
         </CardHeader>
         <CardContent>
           {filteredEntries.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Belum ada jadwal pertemuan yang sesuai pada bulan {month}.
-            </p>
+            <EmptyState
+              icon={Calendar}
+              title={`Belum ada jadwal pertemuan yang sesuai pada bulan ${month}`}
+              description="Jadwal belajar Anda yang sesuai dengan filter akan tampil di sini."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="space-y-4">
               {filteredEntries.map((entry) => (
                 <div
                   key={entry.id}
-                  className="space-y-3 rounded-lg border bg-background p-4"
+                  className="space-y-3 rounded-lg border border-border bg-card p-4"
                 >
                   <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
                     <div className="space-y-1">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="inline-flex items-center gap-1.5 text-sm font-semibold">
-                          <Calendar className="size-3.5 text-muted-foreground" />
+                          <Calendar className="size-3.5 text-primary" />
                           {formatDisplayDate(entry.sessionDate)}
                         </span>
-                        <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                        <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
                           {entry.sessionTimeLabel}
                         </span>
+                        <LevelBadge level={entry.educationLevel} />
                         <span
                           className={`rounded px-2 py-0.5 text-xs font-medium ${
                             ATTENDANCE_BADGE_CLASSES[entry.status]

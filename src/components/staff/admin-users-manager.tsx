@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { KeyRound, Plus, Power, Shield, Trash2, X } from "lucide-react";
+import { KeyRound, Plus, Power, Shield, Trash2, Users, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   createStaffUserAction,
   deleteStaffUserAction,
@@ -309,35 +312,29 @@ export function AdminUsersManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Kelola Staff &amp; Role Pengguna
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Khusus ADMIN: tambah akun Staff/multi-role, ubah hak akses role,
-            nonaktifkan, atau hapus akun yang belum memiliki riwayat data.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          onClick={() => {
-            setForm(EMPTY_CREATE_FORM);
-            setErrorMsg(null);
-            setSuccessMsg(null);
-            setIsCreateOpen(true);
-          }}
-        >
-          <Plus className="size-4" />
-          Tambah Staff / User
-        </Button>
-      </div>
+      <PageHeader
+        title="Kelola Staff & Role Pengguna"
+        description="Khusus ADMIN: tambah akun Staff/multi-role, ubah hak akses role, nonaktifkan, atau hapus akun yang belum memiliki riwayat data."
+        action={
+          <Button
+            type="button"
+            onClick={() => {
+              setForm(EMPTY_CREATE_FORM);
+              setErrorMsg(null);
+              setSuccessMsg(null);
+              setIsCreateOpen(true);
+            }}
+          >
+            <Plus className="size-4" />
+            Tambah Staff / User
+          </Button>
+        }
+      />
 
       {errorMsg && !isCreateOpen && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {errorMsg}
         </div>
@@ -346,7 +343,7 @@ export function AdminUsersManager({
       {successMsg && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
         >
           {successMsg}
         </div>
@@ -380,7 +377,7 @@ export function AdminUsersManager({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {errorMsg}
                 </div>
@@ -422,7 +419,7 @@ export function AdminUsersManager({
                       setForm({ ...form, gender: e.target.value as Gender })
                     }
                     disabled={isBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="MALE">Laki-laki</option>
                     <option value="FEMALE">Perempuan</option>
@@ -638,7 +635,7 @@ export function AdminUsersManager({
                   setRoleFilter(e.target.value as "ALL" | Role)
                 }
                 aria-label="Filter role"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Role</option>
                 {ALL_ROLES.map((role) => (
@@ -655,7 +652,7 @@ export function AdminUsersManager({
                   )
                 }
                 aria-label="Filter status akun"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Status</option>
                 <option value="ACTIVE">Aktif</option>
@@ -666,9 +663,12 @@ export function AdminUsersManager({
         </CardHeader>
         <CardContent>
           {filteredUsers.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Tidak ada pengguna yang sesuai.
-            </p>
+            <EmptyState
+              icon={Users}
+              title="Tidak ada pengguna yang sesuai"
+              description="Ubah kata kunci pencarian atau filter role/status di atas."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {filteredUsers.map((u) => {
@@ -692,22 +692,16 @@ export function AdminUsersManager({
                               </span>
                             )}
                           </p>
-                          <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                          <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium">
                             {u.identifier}
                           </span>
-                          <span
-                            className={`rounded px-2 py-0.5 text-xs font-medium ${
-                              u.isActive
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                                : "bg-destructive/15 text-destructive"
-                            }`}
-                          >
-                            {u.isActive ? "Aktif" : "Nonaktif"}
-                          </span>
+                          <StatusBadge
+                            status={u.isActive ? "aktif" : "nonaktif"}
+                          />
                           {u.roles.map((role) => (
                             <span
                               key={role}
-                              className="rounded border px-1.5 py-0.5 text-[11px] font-medium"
+                              className="rounded-md border px-1.5 py-0.5 text-[11px] font-medium"
                             >
                               {ROLE_LABELS[role]}
                             </span>
@@ -715,19 +709,19 @@ export function AdminUsersManager({
                           {u.roles.includes("STAFF") &&
                             !u.roles.includes("ADMIN") &&
                             u.canAssistSessionInput && (
-                              <span className="rounded bg-blue-500/15 px-2 py-0.5 text-[11px] font-medium text-blue-700 dark:text-blue-400">
+                              <span className="rounded-md border border-primary/20 bg-primary-soft px-2 py-0.5 text-[11px] font-medium text-primary-soft-foreground">
                                 Izin Input Absensi/Materi
                               </span>
                             )}
                           {u.roles.includes("STAFF") &&
                             !u.roles.includes("ADMIN") &&
                             u.canManageTeacherStaffRole && (
-                              <span className="rounded bg-violet-500/15 px-2 py-0.5 text-[11px] font-medium text-violet-700 dark:text-violet-400">
+                              <span className="rounded-md border border-brand-teal/20 bg-brand-teal-soft px-2 py-0.5 text-[11px] font-medium text-brand-teal-soft-foreground">
                                 Izin Role Staff Guru
                               </span>
                             )}
                           {u.pendingTeacherSchedulesCount > 0 && (
-                            <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                            <span className="rounded-md border border-brand-orange/25 bg-brand-orange-soft px-2 py-0.5 text-[11px] font-medium text-brand-orange-soft-foreground tabular-nums">
                               {u.pendingTeacherSchedulesCount} jadwal guru belum
                               terlaksana
                             </span>

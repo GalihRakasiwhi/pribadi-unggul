@@ -1,4 +1,6 @@
 import { AlertTriangle, Calendar, CheckCircle2, Wallet } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
 import {
   Card,
   CardContent,
@@ -35,7 +37,7 @@ export function TeacherPayrollView({
       {summary.unratedSessionsCount > 0 && (
         <div
           role="alert"
-          className="flex items-start gap-2.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-300"
+          className="flex items-start gap-2.5 rounded-lg border border-brand-orange/25 bg-brand-orange-soft px-4 py-3 text-sm text-brand-orange-soft-foreground"
         >
           <AlertTriangle className="mt-0.5 size-4 shrink-0" />
           <p>
@@ -56,7 +58,7 @@ export function TeacherPayrollView({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total Sesi Terlaksana</CardDescription>
-            <CardTitle className="text-2xl font-bold">
+            <CardTitle className="text-2xl font-bold tabular-nums">
               {summary.totalSessions} sesi
             </CardTitle>
           </CardHeader>
@@ -70,8 +72,8 @@ export function TeacherPayrollView({
         <Card>
           <CardHeader className="pb-2">
             <CardDescription>Total Rekap Upah</CardDescription>
-            <CardTitle className="flex items-center gap-2 text-2xl font-bold">
-              <Wallet className="size-5 text-muted-foreground" />
+            <CardTitle className="flex items-center gap-2 text-2xl font-bold tabular-nums">
+              <Wallet className="size-5 text-primary" />
               {formatRupiah(summary.totalAmount)}
             </CardTitle>
           </CardHeader>
@@ -88,12 +90,12 @@ export function TeacherPayrollView({
             <CardTitle className="flex items-center gap-2 text-lg font-semibold">
               {summary.unratedSessionsCount === 0 ? (
                 <>
-                  <CheckCircle2 className="size-5 text-emerald-600" />
+                  <CheckCircle2 className="size-5 text-brand-teal" />
                   Lengkap
                 </>
               ) : (
                 <>
-                  <AlertTriangle className="size-5 text-amber-600" />
+                  <AlertTriangle className="size-5 text-brand-orange" />
                   {summary.unratedSessionsCount} sesi belum bertarif
                 </>
               )}
@@ -123,14 +125,12 @@ export function TeacherPayrollView({
                 className="space-y-1.5 rounded-lg border p-3.5"
               >
                 <div className="flex items-center justify-between">
-                  <span className="rounded bg-muted px-2 py-0.5 text-xs font-semibold">
-                    {item.level}
-                  </span>
-                  <span className="text-xs text-muted-foreground">
+                  <LevelBadge level={item.level} />
+                  <span className="text-xs text-muted-foreground tabular-nums">
                     {item.sessionCount} sesi
                   </span>
                 </div>
-                <p className="text-lg font-bold">
+                <p className="text-lg font-bold tabular-nums">
                   {formatRupiah(item.subtotal)}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -157,40 +157,43 @@ export function TeacherPayrollView({
         </CardHeader>
         <CardContent>
           {summary.monthlySummaries.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada sesi terlaksana pada tahun {summary.year}.
-            </p>
+            <EmptyState
+              icon={Calendar}
+              title={`Belum ada sesi terlaksana pada tahun ${summary.year}`}
+              description="Sesi yang ditandai selesai oleh guru akan otomatis terhitung di sini."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b text-xs text-muted-foreground">
-                    <th className="py-2 pr-4 font-medium">Bulan</th>
-                    <th className="px-3 py-2 font-medium">SD</th>
-                    <th className="px-3 py-2 font-medium">SMP</th>
-                    <th className="px-3 py-2 font-medium">SMA</th>
-                    <th className="px-3 py-2 font-medium">Total Sesi</th>
-                    <th className="py-2 pl-4 text-right font-medium">
+                  <tr className="border-b border-border bg-secondary/60 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+                    <th className="px-4 py-2.5">Bulan</th>
+                    <th className="px-3 py-2.5">SD</th>
+                    <th className="px-3 py-2.5">SMP</th>
+                    <th className="px-3 py-2.5">SMA</th>
+                    <th className="px-3 py-2.5">Total Sesi</th>
+                    <th className="px-4 py-2.5 text-right">
                       Subtotal Upah
                     </th>
                   </tr>
                 </thead>
-                <tbody className="divide-y">
+                <tbody className="divide-y divide-border">
                   {summary.monthlySummaries.map((m) => (
-                    <tr key={m.month}>
-                      <td className="py-2.5 pr-4 font-medium">
+                    <tr key={m.month} className="hover:bg-muted/40">
+                      <td className="px-4 py-2.5 font-medium">
                         {m.monthLabel}
                       </td>
-                      <td className="px-3 py-2.5">{m.countsByLevel.SD}</td>
-                      <td className="px-3 py-2.5">{m.countsByLevel.SMP}</td>
-                      <td className="px-3 py-2.5">{m.countsByLevel.SMA}</td>
-                      <td className="px-3 py-2.5 font-medium">
+                      <td className="px-3 py-2.5 tabular-nums">{m.countsByLevel.SD}</td>
+                      <td className="px-3 py-2.5 tabular-nums">{m.countsByLevel.SMP}</td>
+                      <td className="px-3 py-2.5 tabular-nums">{m.countsByLevel.SMA}</td>
+                      <td className="px-3 py-2.5 font-medium tabular-nums">
                         {m.totalSessions} sesi
                       </td>
-                      <td className="py-2.5 pl-4 text-right font-semibold">
+                      <td className="px-4 py-2.5 text-right font-semibold tabular-nums">
                         {formatRupiah(m.totalAmount)}
                         {m.unratedCount > 0 && (
-                          <span className="ml-1.5 text-xs font-normal text-amber-600">
+                          <span className="ml-1.5 text-xs font-normal text-brand-orange-soft-foreground">
                             ({m.unratedCount} belum bertarif)
                           </span>
                         )}
@@ -229,26 +232,24 @@ export function TeacherPayrollView({
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-sm">
                       <span className="inline-flex items-center gap-1.5 font-medium">
-                        <Calendar className="size-3.5 text-muted-foreground" />
+                        <Calendar className="size-3.5 text-primary" />
                         {formatDisplayDate(session.sessionDate)}
                       </span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs tabular-nums">
                         {session.sessionTimeLabel}
                       </span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-                        {session.educationLevel}
-                      </span>
+                      <LevelBadge level={session.educationLevel} />
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {session.subjectName} &middot; {session.gradeLevelName}
                     </p>
                   </div>
 
-                  <div className="text-sm font-semibold sm:text-right">
+                  <div className="text-sm font-semibold tabular-nums sm:text-right">
                     {session.ratePerSession !== null ? (
                       formatRupiah(session.ratePerSession)
                     ) : (
-                      <span className="text-xs font-medium text-amber-600">
+                      <span className="text-xs font-medium text-brand-orange-soft-foreground">
                         Tarif {session.year} belum diatur
                       </span>
                     )}

@@ -181,7 +181,7 @@ export function ScheduleSessionEditor({
       {errorMsg && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {errorMsg}
         </div>
@@ -190,7 +190,7 @@ export function ScheduleSessionEditor({
       {successMsg && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
         >
           {successMsg}
         </div>
@@ -240,7 +240,7 @@ export function ScheduleSessionEditor({
                           })
                         }
                         disabled={isSavingAttendance}
-                        className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                        className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         {ATTENDANCE_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -338,7 +338,7 @@ export function ScheduleSessionEditor({
           )}
 
           {removeMaterial && (
-            <div className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+            <div className="flex items-center justify-between rounded-lg border border-destructive/20 bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground">
               <span>
                 Lampiran materi akan dihapus saat Anda klik Simpan Materi &amp;
                 Status.

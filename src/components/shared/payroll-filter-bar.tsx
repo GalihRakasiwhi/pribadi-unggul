@@ -81,7 +81,7 @@ export function PayrollFilterBar({
           onChange={(e) =>
             navigateWithParams({ year: Number(e.target.value) })
           }
-          className="flex h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+          className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {availableYears.map((y) => (
             <option key={y} value={y}>
@@ -102,7 +102,7 @@ export function PayrollFilterBar({
           id="payroll-month"
           value={month !== null ? String(month) : ""}
           onChange={(e) => navigateWithParams({ month: e.target.value })}
-          className="flex h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+          className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
         >
           {MONTH_OPTIONS.map((opt) => (
             <option key={opt.value} value={opt.value}>
@@ -126,7 +126,7 @@ export function PayrollFilterBar({
             onChange={(e) =>
               navigateWithParams({ teacherId: e.target.value })
             }
-            className="flex h-8 max-w-64 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+            className="flex h-9 max-w-64 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <option value="">Semua Guru (Ringkasan)</option>
             {teachers.map((t) => (

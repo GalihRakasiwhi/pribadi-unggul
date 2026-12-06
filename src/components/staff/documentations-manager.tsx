@@ -12,6 +12,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   addDocumentationImagesAction,
   createDocumentationAction,
@@ -345,28 +347,22 @@ export function DocumentationsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Dokumentasi Kegiatan
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Unggah banyak foto kegiatan sekaligus dan kelola galeri per
-            kegiatan.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          onClick={() => {
-            resetCreateForm();
-            setIsFormOpen(true);
-          }}
-        >
-          <Plus className="size-4" />
-          Unggah Dokumentasi
-        </Button>
-      </div>
+      <PageHeader
+        title="Dokumentasi Kegiatan"
+        description="Unggah banyak foto kegiatan sekaligus dan kelola galeri per kegiatan."
+        action={
+          <Button
+            type="button"
+            onClick={() => {
+              resetCreateForm();
+              setIsFormOpen(true);
+            }}
+          >
+            <Plus className="size-4" />
+            Unggah Dokumentasi
+          </Button>
+        }
+      />
 
       {isFormOpen && (
         <Card>
@@ -396,7 +392,7 @@ export function DocumentationsManager({
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {formError}
                 </div>
@@ -537,9 +533,12 @@ export function DocumentationsManager({
         </CardHeader>
         <CardContent>
           {filteredDocs.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Belum ada dokumentasi kegiatan yang sesuai.
-            </p>
+            <EmptyState
+              icon={Images}
+              title="Belum ada dokumentasi kegiatan yang sesuai"
+              description="Unggah dokumentasi baru atau ubah kata kunci pencarian."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredDocs.map((doc) => {
@@ -670,7 +669,7 @@ export function DocumentationsManager({
               {detailError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {detailError}
                 </div>

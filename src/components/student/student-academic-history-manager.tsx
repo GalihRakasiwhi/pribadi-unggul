@@ -3,6 +3,10 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { CheckCircle2, Pencil, Plus, School, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   createStudentSelfAcademicHistoryAction,
   setCurrentAcademicHistoryAction,
@@ -163,31 +167,25 @@ export function StudentAcademicHistoryManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Riwayat Sekolah &amp; Kelas
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Catat sekolah dan kelas Anda saat ini tanpa menghapus riwayat
-            sekolah sebelumnya.
-          </p>
-        </div>
-
-        <Button
-          type="button"
-          onClick={openCreateForm}
-          disabled={schools.length === 0}
-        >
-          <Plus className="size-4" />
-          Tambah Riwayat Sekolah
-        </Button>
-      </div>
+      <PageHeader
+        title="Riwayat Sekolah & Kelas"
+        description="Catat sekolah dan kelas Anda saat ini tanpa menghapus riwayat sekolah sebelumnya."
+        action={
+          <Button
+            type="button"
+            onClick={openCreateForm}
+            disabled={schools.length === 0}
+          >
+            <Plus className="size-4" />
+            Tambah Riwayat Sekolah
+          </Button>
+        }
+      />
 
       {errorMsg && !isFormOpen && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {errorMsg}
         </div>
@@ -196,7 +194,7 @@ export function StudentAcademicHistoryManager({
       {successMsg && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
         >
           {successMsg}
         </div>
@@ -267,7 +265,7 @@ export function StudentAcademicHistoryManager({
               {errorMsg && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {errorMsg}
                 </div>
@@ -289,7 +287,7 @@ export function StudentAcademicHistoryManager({
                       });
                     }}
                     disabled={isBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="">-- Pilih Sekolah --</option>
                     {schools.map((school) => (
@@ -312,7 +310,7 @@ export function StudentAcademicHistoryManager({
                       })
                     }
                     disabled={isBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="SD">SD</option>
                     <option value="SMP">SMP</option>
@@ -392,9 +390,12 @@ export function StudentAcademicHistoryManager({
         </CardHeader>
         <CardContent>
           {histories.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada riwayat sekolah yang tercatat.
-            </p>
+            <EmptyState
+              icon={School}
+              title="Belum ada riwayat sekolah yang tercatat"
+              description="Klik tombol Tambah Riwayat Sekolah untuk mulai mencatat."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {histories.map((item) => (
@@ -404,18 +405,14 @@ export function StudentAcademicHistoryManager({
                 >
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-medium ${
-                          item.isCurrent
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {item.isCurrent ? "Aktif" : "Riwayat"}
-                      </span>
+                      <StatusBadge
+                        status={item.isCurrent ? "aktif" : "nonaktif"}
+                        label={item.isCurrent ? "Aktif" : "Riwayat"}
+                      />
                       <p className="font-medium">{item.schoolName}</p>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs">
-                        {item.level} &middot; Kelas {item.className}
+                      <LevelBadge level={item.level} />
+                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
+                        Kelas {item.className}
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground">

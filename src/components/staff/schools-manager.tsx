@@ -2,7 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Trash2, X } from "lucide-react";
+import { Pencil, Plus, School, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   createSchoolAction,
   deleteSchoolAction,
@@ -168,24 +171,21 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">Master Sekolah</h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola data sekolah asal siswa untuk analisis potensi sekolah.
-          </p>
-        </div>
-
-        <Button type="button" onClick={openCreateForm}>
-          <Plus className="size-4" />
-          Tambah Sekolah
-        </Button>
-      </div>
+      <PageHeader
+        title="Master Sekolah"
+        description="Kelola data sekolah asal siswa untuk analisis potensi sekolah."
+        action={
+          <Button type="button" onClick={openCreateForm}>
+            <Plus className="size-4" />
+            Tambah Sekolah
+          </Button>
+        }
+      />
 
       {error && !isFormOpen && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {error}
         </div>
@@ -217,7 +217,7 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
               {error && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {error}
                 </div>
@@ -247,7 +247,7 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                       })
                     }
                     disabled={isSubmitting}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="PUBLIC">Negeri (PUBLIC)</option>
                     <option value="PRIVATE">Swasta (PRIVATE)</option>
@@ -266,7 +266,7 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                       })
                     }
                     disabled={isSubmitting}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="SD">SD</option>
                     <option value="SMP">SMP</option>
@@ -398,7 +398,7 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                 onChange={(e) =>
                   setLevelFilter(e.target.value as "ALL" | EducationLevel)
                 }
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 aria-label="Filter jenjang"
               >
                 <option value="ALL">Semua Jenjang</option>
@@ -411,7 +411,7 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                 onChange={(e) =>
                   setStatusFilter(e.target.value as "ALL" | SchoolStatus)
                 }
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
                 aria-label="Filter status"
               >
                 <option value="ALL">Semua Status</option>
@@ -423,9 +423,12 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
         </CardHeader>
         <CardContent>
           {filteredSchools.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada data sekolah yang sesuai.
-            </p>
+            <EmptyState
+              icon={School}
+              title="Belum ada data sekolah yang sesuai"
+              description="Tambahkan sekolah baru atau ubah kata kunci filter di atas."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {filteredSchools.map((school) => (
@@ -436,10 +439,8 @@ export function SchoolsManager({ schools }: SchoolsManagerProps) {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{school.name}</p>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-                        {school.level}
-                      </span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs text-muted-foreground">
+                      <LevelBadge level={school.level} />
+                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs font-medium text-muted-foreground">
                         {STATUS_LABELS[school.status]}
                       </span>
                     </div>

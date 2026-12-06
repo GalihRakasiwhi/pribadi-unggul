@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Clock, Pencil, Plus, Trash2, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   createSessionTimeAction,
   deleteSessionTimeAction,
@@ -97,14 +99,10 @@ export function SessionTimesManager({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">
-          Master Slot Waktu Sesi
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          Atur daftar slot waktu pertemuan untuk penjadwalan dinamis.
-        </p>
-      </div>
+      <PageHeader
+        title="Master Slot Waktu Sesi"
+        description="Atur daftar slot waktu pertemuan untuk penjadwalan dinamis."
+      />
 
       <Card>
         <CardHeader>
@@ -120,7 +118,7 @@ export function SessionTimesManager({
             {error && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {error}
               </div>
@@ -191,9 +189,12 @@ export function SessionTimesManager({
         </CardHeader>
         <CardContent>
           {sessionTimes.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada slot waktu sesi.
-            </p>
+            <EmptyState
+              icon={Clock}
+              title="Belum ada slot waktu sesi"
+              description="Tambahkan slot waktu baru pada form di atas."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {sessionTimes.map((slot) => (
@@ -202,10 +203,10 @@ export function SessionTimesManager({
                   className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between"
                 >
                   <div className="flex items-center gap-2.5">
-                    <Clock className="size-4 text-muted-foreground" />
+                    <Clock className="size-4 text-primary" />
                     <div>
                       <p className="font-medium">{slot.label}</p>
-                      <p className="text-xs text-muted-foreground">
+                      <p className="font-mono text-xs text-muted-foreground tabular-nums">
                         {slot.startTime} &ndash; {slot.endTime}
                       </p>
                     </div>

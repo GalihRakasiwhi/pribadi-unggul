@@ -2,7 +2,11 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { Pencil, Plus, Power, School, Trash2, X } from "lucide-react";
+import { Pencil, Plus, Power, School, Trash2, Users, X } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   addAcademicHistoryAction,
   createStudentAction,
@@ -317,27 +321,21 @@ export function StudentsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Manajemen Siswa &amp; Riwayat Sekolah
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola akun siswa (tanpa kewajiban email), data wali, target sesi
-            bulanan, serta riwayat sekolah dan kelas.
-          </p>
-        </div>
-
-        <Button type="button" onClick={openCreateForm}>
-          <Plus className="size-4" />
-          Tambah Siswa
-        </Button>
-      </div>
+      <PageHeader
+        title="Manajemen Siswa & Riwayat Sekolah"
+        description="Kelola akun siswa (tanpa kewajiban email), data wali, target sesi bulanan, serta riwayat sekolah dan kelas."
+        action={
+          <Button type="button" onClick={openCreateForm}>
+            <Plus className="size-4" />
+            Tambah Siswa
+          </Button>
+        }
+      />
 
       {formError && !isFormOpen && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {formError}
         </div>
@@ -346,7 +344,7 @@ export function StudentsManager({
       {successMsg && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
         >
           {successMsg}
         </div>
@@ -383,7 +381,7 @@ export function StudentsManager({
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {formError}
                 </div>
@@ -434,7 +432,7 @@ export function StudentsManager({
                       setForm({ ...form, gender: e.target.value as Gender })
                     }
                     disabled={isBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="MALE">Laki-laki</option>
                     <option value="FEMALE">Perempuan</option>
@@ -588,7 +586,7 @@ export function StudentsManager({
                           });
                         }}
                         disabled={isBusy}
-                        className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                        className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <option value="">-- Pilih Sekolah --</option>
                         {schools.map((school) => (
@@ -611,7 +609,7 @@ export function StudentsManager({
                           })
                         }
                         disabled={isBusy || !form.initialSchoolId}
-                        className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                        className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                       >
                         <option value="SD">SD</option>
                         <option value="SMP">SMP</option>
@@ -726,7 +724,7 @@ export function StudentsManager({
                       }
                     }}
                     disabled={isHistoryBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {schools.map((school) => (
                       <option key={school.id} value={school.id}>
@@ -745,7 +743,7 @@ export function StudentsManager({
                       setHistoryLevel(e.target.value as EducationLevel)
                     }
                     disabled={isHistoryBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="SD">SD</option>
                     <option value="SMP">SMP</option>
@@ -786,7 +784,7 @@ export function StudentsManager({
             {historyError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {historyError}
               </div>
@@ -804,18 +802,14 @@ export function StudentsManager({
                     className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
                   >
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-medium ${
-                          history.isCurrent
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                            : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        {history.isCurrent ? "Aktif" : "Riwayat"}
-                      </span>
+                      <StatusBadge
+                        status={history.isCurrent ? "aktif" : "nonaktif"}
+                        label={history.isCurrent ? "Aktif" : "Riwayat"}
+                      />
                       <span className="font-medium">{history.schoolName}</span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs">
-                        {history.level} &middot; Kelas {history.className}
+                      <LevelBadge level={history.level} />
+                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
+                        Kelas {history.className}
                       </span>
                     </div>
                     <span className="text-xs text-muted-foreground">
@@ -854,7 +848,7 @@ export function StudentsManager({
                   )
                 }
                 aria-label="Filter status akun siswa"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Status</option>
                 <option value="ACTIVE">Aktif</option>
@@ -865,9 +859,12 @@ export function StudentsManager({
         </CardHeader>
         <CardContent>
           {filteredStudents.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada data siswa yang sesuai.
-            </p>
+            <EmptyState
+              icon={Users}
+              title="Belum ada data siswa yang sesuai"
+              description="Tambahkan siswa baru atau ubah filter pencarian di atas."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {filteredStudents.map((student) => {
@@ -891,23 +888,17 @@ export function StudentsManager({
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <p className="font-medium">{student.user.fullName}</p>
-                        <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                        <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium">
                           {student.user.identifier}
                         </span>
-                        <span className="rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground">
+                        <span className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground">
                           {student.user.gender === "MALE"
                             ? "Laki-laki"
                             : "Perempuan"}
                         </span>
-                        <span
-                          className={`rounded px-2 py-0.5 text-xs font-medium ${
-                            student.user.isActive
-                              ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                              : "bg-destructive/15 text-destructive"
-                          }`}
-                        >
-                          {student.user.isActive ? "Aktif" : "Nonaktif"}
-                        </span>
+                        <StatusBadge
+                          status={student.user.isActive ? "aktif" : "nonaktif"}
+                        />
                       </div>
 
                       <p className="text-xs text-muted-foreground">
