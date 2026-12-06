@@ -90,11 +90,13 @@ function formatDisplayDate(dateStr: string): string {
 
 interface TeacherSchedulesManagerProps {
   month: string;
+  todayDate: string;
   schedules: TeacherScheduleItem[];
 }
 
 export function TeacherSchedulesManager({
   month,
+  todayDate,
   schedules,
 }: TeacherSchedulesManagerProps) {
   const router = useRouter();
@@ -118,6 +120,13 @@ export function TeacherSchedulesManager({
   const [savingReportId, setSavingReportId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
+
+  const totalCount = schedules.length;
+  const overduePendingCount = schedules.filter(
+    (item) => !item.isCompleted && item.sessionDate < todayDate
+  ).length;
+  const pendingCount = schedules.filter((item) => !item.isCompleted).length;
+  const completedCount = schedules.filter((item) => item.isCompleted).length;
 
   const filteredSchedules = schedules.filter((item) => {
     const matchesStatus =
@@ -307,6 +316,47 @@ export function TeacherSchedulesManager({
         </div>
       </div>
 
+      {/* Ringkasan Jadwal Bulan Ini */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="rounded-lg border bg-card p-3.5">
+          <p className="text-xs text-muted-foreground">Total Jadwal</p>
+          <p className="mt-1 text-2xl font-bold">{totalCount}</p>
+        </div>
+
+        <div className="rounded-lg border bg-card p-3.5">
+          <p className="text-xs text-muted-foreground">Belum Selesai</p>
+          <p className="mt-1 text-2xl font-bold">{pendingCount}</p>
+        </div>
+
+        <div
+          className={`rounded-lg border p-3.5 ${
+            overduePendingCount > 0
+              ? "border-amber-500/40 bg-amber-500/10"
+              : "bg-card"
+          }`}
+        >
+          <p className="text-xs text-muted-foreground">
+            Belum Selesai (Lewat Tanggal)
+          </p>
+          <p
+            className={`mt-1 text-2xl font-bold ${
+              overduePendingCount > 0
+                ? "text-amber-700 dark:text-amber-400"
+                : ""
+            }`}
+          >
+            {overduePendingCount}
+          </p>
+        </div>
+
+        <div className="rounded-lg border bg-card p-3.5">
+          <p className="text-xs text-muted-foreground">Sudah Terlaksana</p>
+          <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+            {completedCount}
+          </p>
+        </div>
+      </div>
+
       <Card>
         <CardHeader>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -389,6 +439,12 @@ export function TeacherSchedulesManager({
                           >
                             {schedule.isCompleted ? "Terlaksana" : "Terjadwal"}
                           </span>
+                          {!schedule.isCompleted &&
+                            schedule.sessionDate < todayDate && (
+                              <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                                Lewat Tanggal
+                              </span>
+                            )}
                           {schedule.materialUrl && (
                             <span className="inline-flex items-center gap-1 rounded bg-muted px-2 py-0.5 text-xs text-foreground">
                               <FileText className="size-3" />

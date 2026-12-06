@@ -58,7 +58,7 @@ export default async function StaffSchedulesPage({
           lt: monthEnd,
         },
       },
-      orderBy: [{ sessionDate: "asc" }, { sessionTime: { startTime: "asc" } }],
+      orderBy: [{ sessionDate: "desc" }, { sessionTime: { startTime: "asc" } }],
       select: {
         id: true,
         sessionDate: true,
