@@ -4,13 +4,13 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient, Role } from "../src/generated/prisma/client";
 
 const ADMIN_USER = {
-  identifier: "ADMIN-001",
+  identifier: "A-001",
   email: "admin@pribadiunggul.id",
   username: "admin",
   password: "Admin12345!",
   fullName: "Administrator Pribadi Unggul",
   phone: "081234567890",
-  address: "Jl. Pendidikan No. 1",
+  address: "Jl. Ranggamalela No. 11, Tamansari, Bandung",
 };
 
 const adapter = new PrismaPg({
