@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cacheLife } from "next/cache";
 import Image from "next/image";
 import { redirect } from "next/navigation";
 import { CalendarDays, Target, Wallet } from "lucide-react";
@@ -30,11 +31,19 @@ const FEATURE_HIGHLIGHTS = [
   },
 ] as const;
 
+async function getCurrentYear(): Promise<number> {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
 export default async function LoginPage() {
   const user = await getCurrentUser();
   if (user) {
     redirect(getDashboardPathByRole(user.activeRole));
   }
+
+  const currentYear = await getCurrentYear();
 
   return (
     <main className="grid min-h-screen w-full grid-cols-1 bg-card lg:grid-cols-[45fr_55fr]">
@@ -142,7 +151,7 @@ export default async function LoginPage() {
         {/* Footer */}
         <footer className="w-full max-w-[400px] pt-8 text-center">
           <p className="text-xs text-muted-foreground">
-            &copy; {new Date().getFullYear()} Bimbel Pribadi Unggul
+            &copy; {currentYear} Bimbel Pribadi Unggul
           </p>
         </footer>
       </section>
