@@ -387,295 +387,295 @@ export function StudentsManager({
             className="space-y-5"
             noValidate
           >
-              {formError && (
-                <div
-                  role="alert"
-                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
-                >
-                  {formError}
-                </div>
-              )}
+            {formError && (
+              <div
+                role="alert"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
+              >
+                {formError}
+              </div>
+            )}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="space-y-2">
-                  <Label htmlFor="student-identifier">
-                    Identifier / NIS *
-                  </Label>
-                  <Input
-                    id="student-identifier"
-                    value={form.identifier}
-                    onChange={(e) =>
-                      setForm({ ...form, identifier: e.target.value })
-                    }
-                    placeholder="Contoh: SISWA-001"
-                    disabled={
-                      isBusy || (Boolean(editingId) && !canEditIdentifier)
-                    }
-                  />
-                  {Boolean(editingId) && !canEditIdentifier && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Perubahan identifier hanya dapat dilakukan oleh ADMIN.
-                    </p>
-                  )}
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-fullname">Nama Lengkap *</Label>
-                  <Input
-                    id="student-fullname"
-                    value={form.fullName}
-                    onChange={(e) =>
-                      setForm({ ...form, fullName: e.target.value })
-                    }
-                    placeholder="Nama lengkap siswa"
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-gender">Jenis Kelamin *</Label>
-                  <select
-                    id="student-gender"
-                    value={form.gender}
-                    onChange={(e) =>
-                      setForm({ ...form, gender: e.target.value as Gender })
-                    }
-                    disabled={isBusy}
-                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <option value="MALE">Laki-laki</option>
-                    <option value="FEMALE">Perempuan</option>
-                  </select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-password">
-                    {editingId
-                      ? "Password Baru (opsional)"
-                      : "Password Awal *"}
-                  </Label>
-                  <Input
-                    id="student-password"
-                    type="password"
-                    value={form.password}
-                    onChange={(e) =>
-                      setForm({ ...form, password: e.target.value })
-                    }
-                    placeholder={
-                      editingId
-                        ? "Kosongkan jika tidak diubah"
-                        : "Minimal 6 karakter"
-                    }
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-email">Email (Opsional)</Label>
-                  <Input
-                    id="student-email"
-                    type="email"
-                    value={form.email}
-                    onChange={(e) =>
-                      setForm({ ...form, email: e.target.value })
-                    }
-                    placeholder="Kosongkan jika belum punya email"
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-username">Username (Opsional)</Label>
-                  <Input
-                    id="student-username"
-                    value={form.username}
-                    onChange={(e) =>
-                      setForm({ ...form, username: e.target.value })
-                    }
-                    placeholder="Username login"
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-phone">Nomor HP Siswa</Label>
-                  <Input
-                    id="student-phone"
-                    value={form.phone}
-                    onChange={(e) =>
-                      setForm({ ...form, phone: e.target.value })
-                    }
-                    placeholder="08xxxxxxxxxx"
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-parent-name">Nama Orang Tua / Wali</Label>
-                  <Input
-                    id="student-parent-name"
-                    value={form.parentName}
-                    onChange={(e) =>
-                      setForm({ ...form, parentName: e.target.value })
-                    }
-                    placeholder="Nama wali siswa"
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-parent-phone">
-                    Nomor HP Orang Tua / Wali
-                  </Label>
-                  <Input
-                    id="student-parent-phone"
-                    value={form.parentPhone}
-                    onChange={(e) =>
-                      setForm({ ...form, parentPhone: e.target.value })
-                    }
-                    placeholder="08xxxxxxxxxx"
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="student-target">Target Sesi / Bulan *</Label>
-                  <Input
-                    id="student-target"
-                    type="number"
-                    min={1}
-                    max={60}
-                    value={form.monthlyTarget}
-                    onChange={(e) =>
-                      setForm({ ...form, monthlyTarget: e.target.value })
-                    }
-                    disabled={isBusy}
-                  />
-                </div>
-
-                <div className="space-y-2 sm:col-span-2">
-                  <Label htmlFor="student-address">Alamat</Label>
-                  <Input
-                    id="student-address"
-                    value={form.address}
-                    onChange={(e) =>
-                      setForm({ ...form, address: e.target.value })
-                    }
-                    placeholder="Alamat tempat tinggal siswa"
-                    disabled={isBusy}
-                  />
-                </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="space-y-2">
+                <Label htmlFor="student-identifier">
+                  Identifier / NIS *
+                </Label>
+                <Input
+                  id="student-identifier"
+                  value={form.identifier}
+                  onChange={(e) =>
+                    setForm({ ...form, identifier: e.target.value })
+                  }
+                  placeholder="Contoh: SISWA-001"
+                  disabled={
+                    isBusy || (Boolean(editingId) && !canEditIdentifier)
+                  }
+                />
+                {Boolean(editingId) && !canEditIdentifier && (
+                  <p className="text-[11px] text-muted-foreground">
+                    Perubahan identifier hanya dapat dilakukan oleh ADMIN.
+                  </p>
+                )}
               </div>
 
-              {!editingId && (
-                <div className="space-y-3 rounded-lg border p-3">
-                  <div>
-                    <p className="text-sm font-medium">
-                      Sekolah &amp; Kelas Awal (Opsional)
-                    </p>
-                    <p className="text-xs text-muted-foreground">
-                      Dapat diisi langsung saat membuat siswa atau ditambahkan
-                      nanti lewat tombol Riwayat Sekolah.
-                    </p>
+              <div className="space-y-2">
+                <Label htmlFor="student-fullname">Nama Lengkap *</Label>
+                <Input
+                  id="student-fullname"
+                  value={form.fullName}
+                  onChange={(e) =>
+                    setForm({ ...form, fullName: e.target.value })
+                  }
+                  placeholder="Nama lengkap siswa"
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-gender">Jenis Kelamin *</Label>
+                <select
+                  id="student-gender"
+                  value={form.gender}
+                  onChange={(e) =>
+                    setForm({ ...form, gender: e.target.value as Gender })
+                  }
+                  disabled={isBusy}
+                  className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <option value="MALE">Laki-laki</option>
+                  <option value="FEMALE">Perempuan</option>
+                </select>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-password">
+                  {editingId
+                    ? "Password Baru (opsional)"
+                    : "Password Awal *"}
+                </Label>
+                <Input
+                  id="student-password"
+                  type="password"
+                  value={form.password}
+                  onChange={(e) =>
+                    setForm({ ...form, password: e.target.value })
+                  }
+                  placeholder={
+                    editingId
+                      ? "Kosongkan jika tidak diubah"
+                      : "Minimal 6 karakter"
+                  }
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-email">Email (Opsional)</Label>
+                <Input
+                  id="student-email"
+                  type="email"
+                  value={form.email}
+                  onChange={(e) =>
+                    setForm({ ...form, email: e.target.value })
+                  }
+                  placeholder="Kosongkan jika belum punya email"
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-username">Username (Opsional)</Label>
+                <Input
+                  id="student-username"
+                  value={form.username}
+                  onChange={(e) =>
+                    setForm({ ...form, username: e.target.value })
+                  }
+                  placeholder="Username login"
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-phone">Nomor HP Siswa</Label>
+                <Input
+                  id="student-phone"
+                  value={form.phone}
+                  onChange={(e) =>
+                    setForm({ ...form, phone: e.target.value })
+                  }
+                  placeholder="08xxxxxxxxxx"
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-parent-name">Nama Orang Tua / Wali</Label>
+                <Input
+                  id="student-parent-name"
+                  value={form.parentName}
+                  onChange={(e) =>
+                    setForm({ ...form, parentName: e.target.value })
+                  }
+                  placeholder="Nama wali siswa"
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-parent-phone">
+                  Nomor HP Orang Tua / Wali
+                </Label>
+                <Input
+                  id="student-parent-phone"
+                  value={form.parentPhone}
+                  onChange={(e) =>
+                    setForm({ ...form, parentPhone: e.target.value })
+                  }
+                  placeholder="08xxxxxxxxxx"
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="student-target">Target Sesi / Bulan *</Label>
+                <Input
+                  id="student-target"
+                  type="number"
+                  min={1}
+                  max={60}
+                  value={form.monthlyTarget}
+                  onChange={(e) =>
+                    setForm({ ...form, monthlyTarget: e.target.value })
+                  }
+                  disabled={isBusy}
+                />
+              </div>
+
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="student-address">Alamat</Label>
+                <Input
+                  id="student-address"
+                  value={form.address}
+                  onChange={(e) =>
+                    setForm({ ...form, address: e.target.value })
+                  }
+                  placeholder="Alamat tempat tinggal siswa"
+                  disabled={isBusy}
+                />
+              </div>
+            </div>
+
+            {!editingId && (
+              <div className="space-y-3 rounded-lg border p-3">
+                <div>
+                  <p className="text-sm font-medium">
+                    Sekolah &amp; Kelas Awal (Opsional)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    Dapat diisi langsung saat membuat siswa atau ditambahkan
+                    nanti lewat tombol Riwayat Sekolah.
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="init-school">Sekolah</Label>
+                    <select
+                      id="init-school"
+                      value={form.initialSchoolId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        const matched = schools.find((s) => s.id === nextId);
+                        setForm({
+                          ...form,
+                          initialSchoolId: nextId,
+                          initialLevel: matched?.level ?? form.initialLevel,
+                        });
+                      }}
+                      disabled={isBusy}
+                      className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="">-- Pilih Sekolah --</option>
+                      {schools.map((school) => (
+                        <option key={school.id} value={school.id}>
+                          {school.name} ({school.level})
+                        </option>
+                      ))}
+                    </select>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                    <div className="space-y-1.5">
-                      <Label htmlFor="init-school">Sekolah</Label>
-                      <select
-                        id="init-school"
-                        value={form.initialSchoolId}
-                        onChange={(e) => {
-                          const nextId = e.target.value;
-                          const matched = schools.find((s) => s.id === nextId);
-                          setForm({
-                            ...form,
-                            initialSchoolId: nextId,
-                            initialLevel: matched?.level ?? form.initialLevel,
-                          });
-                        }}
-                        disabled={isBusy}
-                        className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <option value="">-- Pilih Sekolah --</option>
-                        {schools.map((school) => (
-                          <option key={school.id} value={school.id}>
-                            {school.name} ({school.level})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="init-level">Jenjang</Label>
+                    <select
+                      id="init-level"
+                      value={form.initialLevel}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          initialLevel: e.target.value as EducationLevel,
+                        })
+                      }
+                      disabled={isBusy || !form.initialSchoolId}
+                      className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="SD">SD</option>
+                      <option value="SMP">SMP</option>
+                      <option value="SMA">SMA</option>
+                    </select>
+                  </div>
 
-                    <div className="space-y-1.5">
-                      <Label htmlFor="init-level">Jenjang</Label>
-                      <select
-                        id="init-level"
-                        value={form.initialLevel}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            initialLevel: e.target.value as EducationLevel,
-                          })
-                        }
-                        disabled={isBusy || !form.initialSchoolId}
-                        className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                      >
-                        <option value="SD">SD</option>
-                        <option value="SMP">SMP</option>
-                        <option value="SMA">SMA</option>
-                      </select>
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="init-class">Kelas</Label>
+                    <Input
+                      id="init-class"
+                      value={form.initialClassName}
+                      onChange={(e) =>
+                        setForm({ ...form, initialClassName: e.target.value })
+                      }
+                      placeholder="Contoh: 6A"
+                      disabled={isBusy || !form.initialSchoolId}
+                    />
+                  </div>
 
-                    <div className="space-y-1.5">
-                      <Label htmlFor="init-class">Kelas</Label>
-                      <Input
-                        id="init-class"
-                        value={form.initialClassName}
-                        onChange={(e) =>
-                          setForm({ ...form, initialClassName: e.target.value })
-                        }
-                        placeholder="Contoh: 6A"
-                        disabled={isBusy || !form.initialSchoolId}
-                      />
-                    </div>
-
-                    <div className="space-y-1.5">
-                      <Label htmlFor="init-year">Tahun Ajaran</Label>
-                      <Input
-                        id="init-year"
-                        value={form.initialAcademicYear}
-                        onChange={(e) =>
-                          setForm({
-                            ...form,
-                            initialAcademicYear: e.target.value,
-                          })
-                        }
-                        placeholder="Contoh: 2026/2027"
-                        disabled={isBusy || !form.initialSchoolId}
-                      />
-                    </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="init-year">Tahun Ajaran</Label>
+                    <Input
+                      id="init-year"
+                      value={form.initialAcademicYear}
+                      onChange={(e) =>
+                        setForm({
+                          ...form,
+                          initialAcademicYear: e.target.value,
+                        })
+                      }
+                      placeholder="Contoh: 2026/2027"
+                      disabled={isBusy || !form.initialSchoolId}
+                    />
                   </div>
                 </div>
-              )}
+              </div>
+            )}
 
-              <DialogFooter className="-mx-6 -mb-6 px-6">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={closeForm}
-                  disabled={isBusy}
-                >
-                  Batal
-                </Button>
-                <Button type="submit" disabled={isBusy}>
-                  {isBusy
-                    ? "Menyimpan..."
-                    : editingId
-                      ? "Simpan Perubahan"
-                      : "Simpan Siswa"}
-                </Button>
-              </DialogFooter>
-            </form>
+            <DialogFooter className="-mx-6 -mb-6 px-6">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={closeForm}
+                disabled={isBusy}
+              >
+                Batal
+              </Button>
+              <Button type="submit" disabled={isBusy}>
+                {isBusy
+                  ? "Menyimpan..."
+                  : editingId
+                    ? "Simpan Perubahan"
+                    : "Simpan Siswa"}
+              </Button>
+            </DialogFooter>
+          </form>
         </DialogContent>
       </Dialog>
 
@@ -702,126 +702,126 @@ export function StudentsManager({
           </DialogHeader>
           {selectedHistoryStudent && (
             <div className="space-y-4">
-            {schools.length === 0 ? (
-              <p className="rounded-lg border p-3 text-sm text-muted-foreground">
-                Belum ada data master sekolah. Tambahkan sekolah terlebih dahulu
-                di menu Sekolah.
-              </p>
-            ) : (
-              <form
-                onSubmit={handleSubmitHistory}
-                className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5 lg:items-end"
-                noValidate
-              >
-                <div className="space-y-1.5 lg:col-span-2">
-                  <Label htmlFor="history-school">Sekolah *</Label>
-                  <select
-                    id="history-school"
-                    value={historySchoolId}
-                    onChange={(e) => {
-                      const nextId = e.target.value;
-                      const matched = schools.find((s) => s.id === nextId);
-                      setHistorySchoolId(nextId);
-                      if (matched) {
-                        setHistoryLevel(matched.level);
+              {schools.length === 0 ? (
+                <p className="rounded-lg border p-3 text-sm text-muted-foreground">
+                  Belum ada data master sekolah. Tambahkan sekolah terlebih dahulu
+                  di menu Sekolah.
+                </p>
+              ) : (
+                <form
+                  onSubmit={handleSubmitHistory}
+                  className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 lg:items-end"
+                  noValidate
+                >
+                  <div className="space-y-1.5 lg:col-span-2">
+                    <Label htmlFor="history-school">Sekolah *</Label>
+                    <select
+                      id="history-school"
+                      value={historySchoolId}
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        const matched = schools.find((s) => s.id === nextId);
+                        setHistorySchoolId(nextId);
+                        if (matched) {
+                          setHistoryLevel(matched.level);
+                        }
+                      }}
+                      disabled={isHistoryBusy}
+                      className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      {schools.map((school) => (
+                        <option key={school.id} value={school.id}>
+                          {school.name} ({school.level})
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <Label htmlFor="history-level">Jenjang *</Label>
+                    <select
+                      id="history-level"
+                      value={historyLevel}
+                      onChange={(e) =>
+                        setHistoryLevel(e.target.value as EducationLevel)
                       }
-                    }}
-                    disabled={isHistoryBusy}
-                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    {schools.map((school) => (
-                      <option key={school.id} value={school.id}>
-                        {school.name} ({school.level})
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                      disabled={isHistoryBusy}
+                      className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                      <option value="SD">SD</option>
+                      <option value="SMP">SMP</option>
+                      <option value="SMA">SMA</option>
+                    </select>
+                  </div>
 
-                <div className="space-y-1.5">
-                  <Label htmlFor="history-level">Jenjang *</Label>
-                  <select
-                    id="history-level"
-                    value={historyLevel}
-                    onChange={(e) =>
-                      setHistoryLevel(e.target.value as EducationLevel)
-                    }
-                    disabled={isHistoryBusy}
-                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
-                  >
-                    <option value="SD">SD</option>
-                    <option value="SMP">SMP</option>
-                    <option value="SMA">SMA</option>
-                  </select>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="history-class">Kelas *</Label>
-                  <Input
-                    id="history-class"
-                    value={historyClassName}
-                    onChange={(e) => setHistoryClassName(e.target.value)}
-                    placeholder="Contoh: 7A"
-                    disabled={isHistoryBusy}
-                  />
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label htmlFor="history-year">Tahun Ajaran *</Label>
-                  <div className="flex gap-2">
+                  <div className="space-y-1.5 ">
+                    <Label htmlFor="history-class">Kelas *</Label>
                     <Input
-                      id="history-year"
-                      value={historyAcademicYear}
-                      onChange={(e) => setHistoryAcademicYear(e.target.value)}
-                      placeholder="2026/2027"
+                      id="history-class"
+                      value={historyClassName}
+                      onChange={(e) => setHistoryClassName(e.target.value)}
+                      placeholder="Contoh: 7A"
                       disabled={isHistoryBusy}
                     />
-                    <Button type="submit" disabled={isHistoryBusy}>
-                      <Plus className="size-4" />
-                      Simpan
-                    </Button>
                   </div>
-                </div>
-              </form>
-            )}
 
-            {historyError && (
-              <div
-                role="alert"
-                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
-              >
-                {historyError}
-              </div>
-            )}
-
-            {selectedHistoryStudent.academicHistories.length === 0 ? (
-              <p className="py-4 text-center text-sm text-muted-foreground">
-                Belum ada catatan riwayat sekolah untuk siswa ini.
-              </p>
-            ) : (
-              <div className="divide-y rounded-lg border">
-                {selectedHistoryStudent.academicHistories.map((history) => (
-                  <div
-                    key={history.id}
-                    className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
-                  >
-                    <div className="flex flex-wrap items-center gap-2">
-                      <StatusBadge
-                        status={history.isCurrent ? "aktif" : "nonaktif"}
-                        label={history.isCurrent ? "Aktif" : "Riwayat"}
+                  <div className="space-y-1.5 lg:col-span-2">
+                    <Label htmlFor="history-year">Tahun Ajaran *</Label>
+                    <div className="flex gap-2">
+                      <Input
+                        id="history-year"
+                        value={historyAcademicYear}
+                        onChange={(e) => setHistoryAcademicYear(e.target.value)}
+                        placeholder="2026/2027"
+                        disabled={isHistoryBusy}
                       />
-                      <span className="font-medium">{history.schoolName}</span>
-                      <LevelBadge level={history.level} />
-                      <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
-                        Kelas {history.className}
+                      <Button type="submit" disabled={isHistoryBusy}>
+                        <Plus className="size-4" />
+                        Simpan
+                      </Button>
+                    </div>
+                  </div>
+                </form>
+              )}
+
+              {historyError && (
+                <div
+                  role="alert"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
+                >
+                  {historyError}
+                </div>
+              )}
+
+              {selectedHistoryStudent.academicHistories.length === 0 ? (
+                <p className="py-4 text-center text-sm text-muted-foreground">
+                  Belum ada catatan riwayat sekolah untuk siswa ini.
+                </p>
+              ) : (
+                <div className="divide-y rounded-lg border">
+                  {selectedHistoryStudent.academicHistories.map((history) => (
+                    <div
+                      key={history.id}
+                      className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-sm"
+                    >
+                      <div className="flex flex-wrap items-center gap-2">
+                        <StatusBadge
+                          status={history.isCurrent ? "aktif" : "nonaktif"}
+                          label={history.isCurrent ? "Aktif" : "Riwayat"}
+                        />
+                        <span className="font-medium">{history.schoolName}</span>
+                        <LevelBadge level={history.level} />
+                        <span className="rounded-md bg-secondary px-2 py-0.5 text-xs">
+                          Kelas {history.className}
+                        </span>
+                      </div>
+                      <span className="text-xs text-muted-foreground">
+                        TA {history.academicYear}
                       </span>
                     </div>
-                    <span className="text-xs text-muted-foreground">
-                      TA {history.academicYear}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </DialogContent>
