@@ -18,6 +18,9 @@ import {
   saveAttendanceAction,
   updateSessionReportAction,
 } from "@/actions/attendance.actions";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -284,64 +287,58 @@ export function TeacherSchedulesManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Jadwal Mengajar, Absensi &amp; Materi
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Catat kehadiran siswa, ringkasan materi, lampiran materi belajar,
-            serta status sesi terlaksana.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Label
-            htmlFor="teacher-month-picker"
-            className="text-xs text-muted-foreground"
-          >
-            Bulan:
-          </Label>
-          <Input
-            id="teacher-month-picker"
-            type="month"
-            value={month}
-            onChange={(e) => {
-              if (e.target.value) {
-                router.push(`/teacher/schedules?month=${e.target.value}`);
-              }
-            }}
-            className="w-40"
-          />
-        </div>
-      </div>
+      <PageHeader
+        title="Jadwal Mengajar, Absensi & Materi"
+        description="Catat kehadiran siswa, ringkasan materi, lampiran materi belajar, serta status sesi terlaksana."
+        action={
+          <div className="flex items-center gap-2">
+            <Label
+              htmlFor="teacher-month-picker"
+              className="text-xs text-muted-foreground"
+            >
+              Bulan:
+            </Label>
+            <Input
+              id="teacher-month-picker"
+              type="month"
+              value={month}
+              onChange={(e) => {
+                if (e.target.value) {
+                  router.push(`/teacher/schedules?month=${e.target.value}`);
+                }
+              }}
+              className="w-40"
+            />
+          </div>
+        }
+      />
 
       {/* Ringkasan Jadwal Bulan Ini */}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-lg border bg-card p-3.5">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs text-muted-foreground">Total Jadwal</p>
-          <p className="mt-1 text-2xl font-bold">{totalCount}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{totalCount}</p>
         </div>
 
-        <div className="rounded-lg border bg-card p-3.5">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs text-muted-foreground">Belum Selesai</p>
-          <p className="mt-1 text-2xl font-bold">{pendingCount}</p>
+          <p className="mt-1 text-2xl font-bold tabular-nums">{pendingCount}</p>
         </div>
 
         <div
-          className={`rounded-lg border p-3.5 ${
+          className={`rounded-xl border p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${
             overduePendingCount > 0
-              ? "border-amber-500/40 bg-amber-500/10"
-              : "bg-card"
+              ? "border-brand-orange/25 bg-brand-orange-soft"
+              : "border-border bg-card"
           }`}
         >
           <p className="text-xs text-muted-foreground">
             Belum Selesai (Lewat Tanggal)
           </p>
           <p
-            className={`mt-1 text-2xl font-bold ${
+            className={`mt-1 text-2xl font-bold tabular-nums ${
               overduePendingCount > 0
-                ? "text-amber-700 dark:text-amber-400"
+                ? "text-brand-orange-soft-foreground"
                 : ""
             }`}
           >
@@ -349,9 +346,9 @@ export function TeacherSchedulesManager({
           </p>
         </div>
 
-        <div className="rounded-lg border bg-card p-3.5">
+        <div className="rounded-xl border border-border bg-card p-3.5 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
           <p className="text-xs text-muted-foreground">Sudah Terlaksana</p>
-          <p className="mt-1 text-2xl font-bold text-emerald-700 dark:text-emerald-400">
+          <p className="mt-1 text-2xl font-bold text-brand-teal tabular-nums">
             {completedCount}
           </p>
         </div>
@@ -384,7 +381,7 @@ export function TeacherSchedulesManager({
                   )
                 }
                 aria-label="Filter status sesi"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Status</option>
                 <option value="PENDING">Terjadwal</option>
@@ -395,9 +392,12 @@ export function TeacherSchedulesManager({
         </CardHeader>
         <CardContent>
           {filteredSchedules.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Belum ada jadwal mengajar pada bulan {month}.
-            </p>
+            <EmptyState
+              icon={Calendar}
+              title={`Belum ada jadwal mengajar pada bulan ${month}`}
+              description="Jadwal baru dari Staff atau hasil filter Anda akan tampil di sini."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="space-y-4">
               {filteredSchedules.map((schedule) => {
@@ -427,21 +427,16 @@ export function TeacherSchedulesManager({
                             <Calendar className="size-3.5 text-muted-foreground" />
                             {formatDisplayDate(schedule.sessionDate)}
                           </span>
-                          <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                          <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
                             {schedule.sessionTimeLabel}
                           </span>
-                          <span
-                            className={`rounded px-2 py-0.5 text-xs font-medium ${
-                              schedule.isCompleted
-                                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                                : "bg-muted text-muted-foreground"
-                            }`}
-                          >
-                            {schedule.isCompleted ? "Terlaksana" : "Terjadwal"}
-                          </span>
+                          <StatusBadge
+                            status={schedule.isCompleted ? "selesai" : "terjadwal"}
+                            label={schedule.isCompleted ? "Terlaksana" : "Terjadwal"}
+                          />
                           {!schedule.isCompleted &&
                             schedule.sessionDate < todayDate && (
-                              <span className="rounded bg-amber-500/15 px-2 py-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">
+                              <span className="rounded-md border border-brand-orange/25 bg-brand-orange-soft px-2 py-0.5 text-xs font-medium text-brand-orange-soft-foreground">
                                 Lewat Tanggal
                               </span>
                             )}
@@ -500,7 +495,7 @@ export function TeacherSchedulesManager({
                         {errorMsg && (
                           <div
                             role="alert"
-                            className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                            className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                           >
                             {errorMsg}
                           </div>
@@ -509,7 +504,7 @@ export function TeacherSchedulesManager({
                         {successMsg && (
                           <div
                             role="status"
-                            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+                            className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
                           >
                             {successMsg}
                           </div>
@@ -564,7 +559,7 @@ export function TeacherSchedulesManager({
                                             })
                                           }
                                           disabled={isSavingAttendance}
-                                          className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                                          className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                                         >
                                           {ATTENDANCE_OPTIONS.map((opt) => (
                                             <option
@@ -682,7 +677,7 @@ export function TeacherSchedulesManager({
                             )}
 
                             {reportDraft.removeMaterial && (
-                              <div className="flex items-center justify-between rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-xs text-destructive">
+                              <div className="flex items-center justify-between rounded-lg border border-destructive/20 bg-destructive-soft px-3 py-2 text-xs text-destructive-soft-foreground">
                                 <span>
                                   Lampiran materi akan dihapus saat Anda klik
                                   Simpan Materi &amp; Status.

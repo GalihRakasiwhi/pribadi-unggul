@@ -3,13 +3,17 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  GraduationCap,
   Pencil,
   Plus,
   Power,
   Trash2,
   Wallet,
-  X,
 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { LevelBadge } from "@/components/shared/level-badge";
+import { PageHeader } from "@/components/shared/page-header";
+import { StatusBadge } from "@/components/shared/status-badge";
 import {
   createTeacherAction,
   deleteTeacherAction,
@@ -26,10 +30,19 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EducationLevel, Gender, Role } from "@/generated/prisma/enums";
 import { ROLE_LABELS } from "@/lib/role-routes";
+import { cn } from "@/lib/utils";
 import {
   createTeacherSchema,
   teacherRateSchema,
@@ -158,6 +171,8 @@ export function TeachersManager({
   const [rateError, setRateError] = useState<string | null>(null);
   const [isRateBusy, setIsRateBusy] = useState(false);
 
+  const [levelFilter, setLevelFilter] = useState<"ALL" | EducationLevel>("ALL");
+
   const selectedRateTeacher =
     teachers.find((t) => t.id === rateTeacherId) ?? null;
 
@@ -171,7 +186,10 @@ export function TeachersManager({
       statusFilter === "ALL" ||
       (statusFilter === "ACTIVE" && teacher.user.isActive) ||
       (statusFilter === "INACTIVE" && !teacher.user.isActive);
-    return matchesSearch && matchesStatus;
+    const matchesLevel =
+      levelFilter === "ALL" ||
+      teacher.grades.some((grade) => grade.level === levelFilter);
+    return matchesSearch && matchesStatus && matchesLevel;
   });
 
   function openCreateForm() {
@@ -338,27 +356,21 @@ export function TeachersManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Manajemen Guru &amp; Tarif
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Kelola akun guru, penugasan mapel/jenjang, dan tarif per sesi
-            berdasarkan jenjang serta tahun berlaku.
-          </p>
-        </div>
-
-        <Button type="button" onClick={openCreateForm}>
-          <Plus className="size-4" />
-          Tambah Guru
-        </Button>
-      </div>
+      <PageHeader
+        title="Manajemen Guru & Tarif"
+        description="Kelola akun guru, penugasan mapel/jenjang, dan tarif per sesi berdasarkan jenjang serta tahun berlaku."
+        action={
+          <Button type="button" onClick={openCreateForm}>
+            <Plus className="size-4" />
+            Tambah Guru
+          </Button>
+        }
+      />
 
       {formError && !isFormOpen && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
         >
           {formError}
         </div>
@@ -367,44 +379,39 @@ export function TeachersManager({
       {successMsg && (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-sm text-emerald-700 dark:text-emerald-400"
+          className="rounded-lg border border-brand-teal/20 bg-brand-teal-soft px-3.5 py-2.5 text-sm text-brand-teal-soft-foreground"
         >
           {successMsg}
         </div>
       )}
 
-      {isFormOpen && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>
-                {editingId ? "Edit Akun & Profil Guru" : "Tambah Guru Baru"}
-              </CardTitle>
-              <CardDescription>
-                Akun guru mendukung login via identifier, username, atau email
-                (opsional).
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={closeForm}
-              aria-label="Tutup form guru"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <form
-              onSubmit={handleSubmitTeacher}
-              className="space-y-5"
-              noValidate
-            >
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            closeForm();
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              {editingId ? "Edit Akun & Profil Guru" : "Tambah Guru Baru"}
+            </DialogTitle>
+            <DialogDescription>
+              Akun guru mendukung login via identifier, username, atau email
+              (opsional).
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={handleSubmitTeacher}
+            className="space-y-5"
+            noValidate
+          >
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {formError}
                 </div>
@@ -458,7 +465,7 @@ export function TeachersManager({
                       })
                     }
                     disabled={isBusy}
-                    className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                    className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     <option value="MALE">Laki-laki</option>
                     <option value="FEMALE">Perempuan</option>
@@ -674,7 +681,7 @@ export function TeachersManager({
                 </div>
               </div>
 
-              <div className="flex justify-end gap-2">
+              <DialogFooter className="-mx-6 -mb-6 px-6">
                 <Button
                   type="button"
                   variant="outline"
@@ -690,38 +697,32 @@ export function TeachersManager({
                       ? "Simpan Perubahan"
                       : "Simpan Guru"}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
-      {selectedRateTeacher && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>
-                Tarif per Sesi &mdash; {selectedRateTeacher.user.fullName}
-              </CardTitle>
-              <CardDescription>
-                Atur tarif per jenjang (SD, SMP, SMA) dan tahun berlaku. Tarif
-                tahun baru tidak mengubah riwayat tahun sebelumnya.
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                setRateTeacherId(null);
-                setRateError(null);
-              }}
-              aria-label="Tutup panel tarif"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent className="space-y-4">
+      <Dialog
+        open={Boolean(selectedRateTeacher)}
+        onOpenChange={(open) => {
+          if (!open) {
+            setRateTeacherId(null);
+            setRateError(null);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              Tarif per Sesi &mdash; {selectedRateTeacher?.user.fullName}
+            </DialogTitle>
+            <DialogDescription>
+              Atur tarif per jenjang (SD, SMP, SMA) dan tahun berlaku. Tarif
+              tahun baru tidak mengubah riwayat tahun sebelumnya.
+            </DialogDescription>
+          </DialogHeader>
+          {selectedRateTeacher && (
+            <div className="space-y-4">
             <form
               onSubmit={handleSubmitRate}
               className="grid grid-cols-1 gap-3 sm:grid-cols-4 sm:items-end"
@@ -736,7 +737,7 @@ export function TeachersManager({
                     setRateLevel(e.target.value as EducationLevel)
                   }
                   disabled={isRateBusy}
-                  className="flex h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                  className="flex h-9 w-full rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <option value="SD">SD</option>
                   <option value="SMP">SMP</option>
@@ -779,7 +780,7 @@ export function TeachersManager({
             {rateError && (
               <div
                 role="alert"
-                className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
               >
                 {rateError}
               </div>
@@ -797,13 +798,11 @@ export function TeachersManager({
                     className="flex items-center justify-between gap-3 px-3 py-2.5"
                   >
                     <div className="flex flex-wrap items-center gap-2 text-sm">
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium tabular-nums">
                         {rate.effectiveYear}
                       </span>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
-                        {rate.educationLevel}
-                      </span>
-                      <span className="font-semibold">
+                      <LevelBadge level={rate.educationLevel} />
+                      <span className="font-semibold tabular-nums">
                         {formatRupiah(rate.ratePerSession)}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -825,18 +824,18 @@ export function TeachersManager({
                 ))}
               </div>
             )}
-          </CardContent>
-        </Card>
-      )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
-        <CardHeader>
+        <CardHeader className="space-y-3">
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <CardTitle>Daftar Guru ({filteredTeachers.length})</CardTitle>
               <CardDescription>
-                Cari berdasarkan nama atau identifier, lalu kelola profil atau
-                tarif.
+                Cari berdasarkan nama, identifier, atau jenjang yang diampu.
               </CardDescription>
             </div>
 
@@ -855,7 +854,7 @@ export function TeachersManager({
                   )
                 }
                 aria-label="Filter status akun"
-                className="h-8 rounded-lg border border-input bg-background px-2.5 text-sm outline-none"
+                className="flex h-9 rounded-lg border border-input bg-card px-3 text-sm outline-none transition-colors focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
               >
                 <option value="ALL">Semua Status</option>
                 <option value="ACTIVE">Aktif</option>
@@ -863,12 +862,36 @@ export function TeachersManager({
               </select>
             </div>
           </div>
+
+          <div className="flex flex-wrap items-center gap-1.5 border-t border-border pt-3">
+            {(["ALL", "SD", "SMP", "SMA"] as const).map((lvl) => {
+              const isActive = levelFilter === lvl;
+              return (
+                <button
+                  key={lvl}
+                  type="button"
+                  onClick={() => setLevelFilter(lvl)}
+                  className={cn(
+                    "rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors duration-150",
+                    isActive
+                      ? "border-primary bg-primary text-primary-foreground"
+                      : "border-border bg-card text-muted-foreground hover:bg-muted hover:text-foreground"
+                  )}
+                >
+                  {lvl === "ALL" ? "Semua Jenjang" : lvl}
+                </button>
+              );
+            })}
+          </div>
         </CardHeader>
         <CardContent>
           {filteredTeachers.length === 0 ? (
-            <p className="py-6 text-center text-sm text-muted-foreground">
-              Belum ada data guru yang sesuai.
-            </p>
+            <EmptyState
+              icon={GraduationCap}
+              title="Belum ada data guru yang sesuai"
+              description="Tambahkan guru baru atau ubah filter pencarian di atas."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="divide-y">
               {filteredTeachers.map((teacher) => {
@@ -891,28 +914,22 @@ export function TeachersManager({
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="font-medium">{teacher.user.fullName}</p>
-                      <span className="rounded bg-muted px-2 py-0.5 text-xs font-medium">
+                      <span className="rounded-md bg-secondary px-2 py-0.5 font-mono text-xs font-medium">
                         {teacher.user.identifier}
                       </span>
-                      <span
-                        className={`rounded px-2 py-0.5 text-xs font-medium ${
-                          teacher.user.isActive
-                            ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-400"
-                            : "bg-destructive/15 text-destructive"
-                        }`}
-                      >
-                        {teacher.user.isActive ? "Aktif" : "Nonaktif"}
-                      </span>
+                      <StatusBadge
+                        status={teacher.user.isActive ? "aktif" : "nonaktif"}
+                      />
                       {teacher.user.roles.map((role) => (
                         <span
                           key={role}
-                          className="rounded border px-1.5 py-0.5 text-[11px] text-muted-foreground"
+                          className="rounded-md border px-1.5 py-0.5 text-[11px] text-muted-foreground"
                         >
                           {ROLE_LABELS[role]}
                         </span>
                       ))}
                       {teacher.pendingSchedulesCount > 0 && (
-                        <span className="rounded bg-amber-500/15 px-2 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400">
+                        <span className="rounded-md border border-brand-orange/25 bg-brand-orange-soft px-2 py-0.5 text-[11px] font-medium text-brand-orange-soft-foreground tabular-nums">
                           {teacher.pendingSchedulesCount} jadwal belum
                           terlaksana
                         </span>

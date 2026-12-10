@@ -12,6 +12,8 @@ import {
   Upload,
   X,
 } from "lucide-react";
+import { EmptyState } from "@/components/shared/empty-state";
+import { PageHeader } from "@/components/shared/page-header";
 import {
   addDocumentationImagesAction,
   createDocumentationAction,
@@ -26,6 +28,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -345,58 +355,47 @@ export function DocumentationsManager({
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight">
-            Dokumentasi Kegiatan
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            Unggah banyak foto kegiatan sekaligus dan kelola galeri per
-            kegiatan.
-          </p>
-        </div>
+      <PageHeader
+        title="Dokumentasi Kegiatan"
+        description="Unggah banyak foto kegiatan sekaligus dan kelola galeri per kegiatan."
+        action={
+          <Button
+            type="button"
+            onClick={() => {
+              resetCreateForm();
+              setIsFormOpen(true);
+            }}
+          >
+            <Plus className="size-4" />
+            Unggah Dokumentasi
+          </Button>
+        }
+      />
 
-        <Button
-          type="button"
-          onClick={() => {
+      <Dialog
+        open={isFormOpen}
+        onOpenChange={(open) => {
+          if (!open) {
             resetCreateForm();
-            setIsFormOpen(true);
-          }}
-        >
-          <Plus className="size-4" />
-          Unggah Dokumentasi
-        </Button>
-      </div>
-
-      {isFormOpen && (
-        <Card>
-          <CardHeader className="flex flex-row items-start justify-between gap-4">
-            <div>
-              <CardTitle>Unggah Dokumentasi Kegiatan Baru</CardTitle>
-              <CardDescription>
-                Pilih hingga {MAX_DOCUMENTATION_FILES} foto sekaligus (JPEG,
-                PNG, atau WebP, maks. 5 MB per foto).
-              </CardDescription>
-            </div>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon-sm"
-              onClick={() => {
-                resetCreateForm();
-                setIsFormOpen(false);
-              }}
-              aria-label="Tutup form dokumentasi"
-            >
-              <X className="size-4" />
-            </Button>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleCreateSubmit} className="space-y-4" noValidate>
+            setIsFormOpen(false);
+          }
+        }}
+      >
+        <DialogContent className="max-h-[90vh] overflow-y-auto p-6 sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle className="text-lg font-semibold">
+              Unggah Dokumentasi Kegiatan Baru
+            </DialogTitle>
+            <DialogDescription>
+              Pilih hingga {MAX_DOCUMENTATION_FILES} foto sekaligus (JPEG,
+              PNG, atau WebP, maks. 5 MB per foto).
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleCreateSubmit} className="space-y-4" noValidate>
               {formError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {formError}
                 </div>
@@ -490,7 +489,7 @@ export function DocumentationsManager({
                 </div>
               )}
 
-              <div className="flex justify-end gap-2">
+              <DialogFooter className="-mx-6 -mb-6 px-6">
                 <Button
                   type="button"
                   variant="outline"
@@ -508,11 +507,10 @@ export function DocumentationsManager({
                     ? "Mengunggah..."
                     : `Simpan & Unggah (${createPreviews.length} foto)`}
                 </Button>
-              </div>
+              </DialogFooter>
             </form>
-          </CardContent>
-        </Card>
-      )}
+        </DialogContent>
+      </Dialog>
 
       <Card>
         <CardHeader>
@@ -537,9 +535,12 @@ export function DocumentationsManager({
         </CardHeader>
         <CardContent>
           {filteredDocs.length === 0 ? (
-            <p className="py-8 text-center text-sm text-muted-foreground">
-              Belum ada dokumentasi kegiatan yang sesuai.
-            </p>
+            <EmptyState
+              icon={Images}
+              title="Belum ada dokumentasi kegiatan yang sesuai"
+              description="Unggah dokumentasi baru atau ubah kata kunci pencarian."
+              className="border-0 bg-transparent py-8"
+            />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {filteredDocs.map((doc) => {
@@ -670,7 +671,7 @@ export function DocumentationsManager({
               {detailError && (
                 <div
                   role="alert"
-                  className="rounded-lg border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+                  className="rounded-lg border border-destructive/20 bg-destructive-soft px-3.5 py-2.5 text-sm text-destructive-soft-foreground"
                 >
                   {detailError}
                 </div>
