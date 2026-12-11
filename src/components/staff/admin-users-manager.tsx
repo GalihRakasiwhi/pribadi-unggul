@@ -3,10 +3,14 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import {
+  Eye,
+  EyeOff,
   KeyRound,
+  Lock,
   MoreHorizontal,
   Plus,
   Power,
+  RotateCcw,
   Shield,
   Trash2,
   Users,
@@ -15,6 +19,8 @@ import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
 import { StatusBadge } from "@/components/shared/status-badge";
 import {
+  adminResetUserPasswordToTodayAction,
+  adminUpdateUserPasswordAction,
   createStaffUserAction,
   deleteStaffUserAction,
   toggleStaffAssistPermissionAction,
@@ -51,6 +57,7 @@ import { Label } from "@/components/ui/label";
 import type { Gender, Role } from "@/generated/prisma/enums";
 import { ROLE_LABELS } from "@/lib/role-routes";
 import {
+  adminUpdateUserPasswordSchema,
   createStaffUserSchema,
   updateUserIdentifierSchema,
   updateUserRolesSchema,
@@ -128,7 +135,7 @@ export function AdminUsersManager({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
-  // Inline Ubah Role, Identifier, & Konfirmasi Hapus
+  // Inline Ubah Role, Identifier, Password, Reset, & Konfirmasi Hapus
   const [editingRolesUserId, setEditingRolesUserId] = useState<string | null>(
     null
   );
@@ -137,6 +144,14 @@ export function AdminUsersManager({
     string | null
   >(null);
   const [draftIdentifier, setDraftIdentifier] = useState("");
+  const [editingPasswordUserId, setEditingPasswordUserId] = useState<
+    string | null
+  >(null);
+  const [draftNewPassword, setDraftNewPassword] = useState("");
+  const [showDraftPassword, setShowDraftPassword] = useState(false);
+  const [confirmResetPasswordUserId, setConfirmResetPasswordUserId] = useState<
+    string | null
+  >(null);
   const [confirmDeleteUserId, setConfirmDeleteUserId] = useState<string | null>(
     null
   );
@@ -329,6 +344,64 @@ export function AdminUsersManager({
       }
       setConfirmDeleteUserId(null);
       setSuccessMsg("Akun berhasil dihapus permanen.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleSaveUserPassword(userId: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+
+    const parsed = adminUpdateUserPasswordSchema.safeParse({
+      userId,
+      newPassword: draftNewPassword,
+    });
+
+    if (!parsed.success) {
+      setErrorMsg(
+        parsed.error.issues[0]?.message ?? "Input password tidak valid."
+      );
+      return;
+    }
+
+    setIsBusy(true);
+    try {
+      const result = await adminUpdateUserPasswordAction(parsed.data);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal mengganti password akun.");
+        return;
+      }
+
+      setEditingPasswordUserId(null);
+      setDraftNewPassword("");
+      setShowDraftPassword(false);
+      setSuccessMsg("Password akun pengguna berhasil diperbarui.");
+      router.refresh();
+    } finally {
+      setIsBusy(false);
+    }
+  }
+
+  async function handleResetUserPassword(userId: string, fullName: string) {
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setIsBusy(true);
+    try {
+      const result = await adminResetUserPasswordToTodayAction(userId);
+      if (!result.success) {
+        setErrorMsg(result.error ?? "Gagal mereset password akun.");
+        setConfirmResetPasswordUserId(null);
+        return;
+      }
+
+      setConfirmResetPasswordUserId(null);
+      setSuccessMsg(
+        result.temporaryPassword
+          ? `Password akun ${fullName} berhasil direset menjadi ${result.temporaryPassword} (tanggal hari ini). Mohon informasikan kepada pengguna untuk segera mengganti password setelah login.`
+          : `Password akun ${fullName} berhasil direset ke tanggal hari ini.`
+      );
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -642,6 +715,10 @@ export function AdminUsersManager({
 
             <div className="flex flex-wrap gap-2">
               <Input
+                type="search"
+                name="user-list-search"
+                autoComplete="off"
+                spellCheck={false}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Cari nama, ID, atau email..."
@@ -693,6 +770,9 @@ export function AdminUsersManager({
                 const isSelf = u.id === currentAdminId;
                 const isEditingRoles = editingRolesUserId === u.id;
                 const isEditingIdentifier = editingIdentifierUserId === u.id;
+                const isEditingPassword = editingPasswordUserId === u.id;
+                const isConfirmingResetPassword =
+                  confirmResetPasswordUserId === u.id;
                 const isConfirmingDelete = confirmDeleteUserId === u.id;
                 const hasPendingTeacherSchedules =
                   u.isActive && u.pendingTeacherSchedulesCount > 0;
@@ -786,6 +866,31 @@ export function AdminUsersManager({
                               Batal
                             </Button>
                           </div>
+                        ) : isConfirmingResetPassword ? (
+                          <div className="flex items-center gap-1.5">
+                            <Button
+                              type="button"
+                              variant="default"
+                              size="sm"
+                              onClick={() =>
+                                handleResetUserPassword(u.id, u.fullName)
+                              }
+                              disabled={isBusy}
+                            >
+                              Ya, Reset ke Tanggal Hari Ini
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="sm"
+                              onClick={() =>
+                                setConfirmResetPasswordUserId(null)
+                              }
+                              disabled={isBusy}
+                            >
+                              Batal
+                            </Button>
+                          </div>
                         ) : (
                           <>
                             <Button
@@ -872,6 +977,37 @@ export function AdminUsersManager({
                                   <>
                                     <DropdownMenuSeparator />
                                     <DropdownMenuItem
+                                      onClick={() => {
+                                        if (isEditingPassword) {
+                                          setEditingPasswordUserId(null);
+                                          setDraftNewPassword("");
+                                          setShowDraftPassword(false);
+                                        } else {
+                                          setEditingPasswordUserId(u.id);
+                                          setDraftNewPassword("");
+                                          setShowDraftPassword(false);
+                                          setConfirmResetPasswordUserId(null);
+                                          setErrorMsg(null);
+                                          setSuccessMsg(null);
+                                        }
+                                      }}
+                                    >
+                                      <Lock className="size-4" />
+                                      <span>Ganti Password</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuItem
+                                      onClick={() => {
+                                        setConfirmResetPasswordUserId(u.id);
+                                        setEditingPasswordUserId(null);
+                                        setErrorMsg(null);
+                                        setSuccessMsg(null);
+                                      }}
+                                    >
+                                      <RotateCcw className="size-4" />
+                                      <span>Reset Password</span>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                    <DropdownMenuItem
                                       disabled={
                                         isBusy || hasPendingTeacherSchedules
                                       }
@@ -904,6 +1040,79 @@ export function AdminUsersManager({
                         )}
                       </div>
                     </div>
+
+                    {isEditingPassword && (
+                      <form
+                        autoComplete="off"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          void handleSaveUserPassword(u.id);
+                        }}
+                        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5"
+                      >
+                        <div className="flex flex-1 flex-wrap items-center gap-3">
+                          <Label
+                            htmlFor={`edit-password-${u.id}`}
+                            className="text-xs font-medium text-muted-foreground"
+                          >
+                            Password Baru:
+                          </Label>
+                          <div className="relative w-full max-w-xs">
+                            <Input
+                              id={`edit-password-${u.id}`}
+                              name={`new-password-${u.id}`}
+                              type={showDraftPassword ? "text" : "password"}
+                              autoComplete="new-password"
+                              value={draftNewPassword}
+                              onChange={(e) =>
+                                setDraftNewPassword(e.target.value)
+                              }
+                              disabled={isBusy}
+                              className="h-8 pr-9"
+                              placeholder="Minimal 6 karakter"
+                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setShowDraftPassword((prev) => !prev)
+                              }
+                              disabled={isBusy}
+                              aria-label={
+                                showDraftPassword
+                                  ? "Sembunyikan password"
+                                  : "Tampilkan password"
+                              }
+                              className="absolute top-1/2 right-1.5 inline-flex size-6 -translate-y-1/2 items-center justify-center rounded text-muted-foreground hover:bg-muted hover:text-foreground"
+                            >
+                              {showDraftPassword ? (
+                                <EyeOff className="size-3.5" aria-hidden="true" />
+                              ) : (
+                                <Eye className="size-3.5" aria-hidden="true" />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => {
+                              setEditingPasswordUserId(null);
+                              setDraftNewPassword("");
+                              setShowDraftPassword(false);
+                            }}
+                            disabled={isBusy}
+                          >
+                            Batal
+                          </Button>
+                          <Button type="submit" size="xs" disabled={isBusy}>
+                            Simpan Password
+                          </Button>
+                        </div>
+                      </form>
+                    )}
 
                     {isEditingIdentifier && (
                       <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-muted/30 px-3 py-2.5">

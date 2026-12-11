@@ -16,9 +16,12 @@ import {
   safeToggleUserActiveStatus,
 } from "@/lib/user-lifecycle";
 import {
+  adminResetUserPasswordSchema,
+  adminUpdateUserPasswordSchema,
   createStaffUserSchema,
   updateUserIdentifierSchema,
   updateUserRolesSchema,
+  type AdminUpdateUserPasswordInput,
   type CreateStaffUserInput,
   type UpdateUserIdentifierInput,
   type UpdateUserRolesInput,
@@ -28,6 +31,22 @@ export interface AdminUserActionResult {
   success: boolean;
   error?: string;
   generatedIdentifier?: string;
+  temporaryPassword?: string;
+}
+
+/**
+ * Menghasilkan format YYYYMMDD sesuai tanggal hari ini di WIB (Asia/Jakarta),
+ * misal 13 Desember 2026 -> "20261213".
+ */
+function getTodayPasswordWib(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  })
+    .format(new Date())
+    .replaceAll("-", "");
 }
 
 function handleAdminUserError(error: unknown): AdminUserActionResult {
@@ -381,6 +400,88 @@ export async function toggleStaffTeacherRolePermissionAction(
     revalidateAdminUserPaths();
     revalidatePath("/staff/teachers");
     return { success: true };
+  } catch (error) {
+    return handleAdminUserError(error);
+  }
+}
+
+export async function adminUpdateUserPasswordAction(
+  input: AdminUpdateUserPasswordInput
+): Promise<AdminUserActionResult> {
+  try {
+    await requireRole(["ADMIN"]);
+    const parsed = adminUpdateUserPasswordSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ?? "Input password tidak valid.",
+      };
+    }
+
+    const { userId, newPassword } = parsed.data;
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true },
+    });
+
+    if (!target) {
+      return { success: false, error: "Akun pengguna tidak ditemukan." };
+    }
+
+    const passwordHash = await hashPassword(newPassword);
+    await prisma.user.update({
+      where: { id: userId },
+      data: { passwordHash },
+    });
+
+    revalidateAdminUserPaths();
+    return { success: true };
+  } catch (error) {
+    return handleAdminUserError(error);
+  }
+}
+
+export async function adminResetUserPasswordToTodayAction(
+  userId: string
+): Promise<AdminUserActionResult> {
+  try {
+    const admin = await requireRole(["ADMIN"]);
+    const parsed = adminResetUserPasswordSchema.safeParse({ userId });
+    if (!parsed.success) {
+      return {
+        success: false,
+        error: parsed.error.issues[0]?.message ?? "ID pengguna tidak valid.",
+      };
+    }
+
+    if (parsed.data.userId === admin.id) {
+      return {
+        success: false,
+        error:
+          "Gunakan form Ganti Password di halaman Profil Saya untuk mengubah password akun Anda sendiri.",
+      };
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: parsed.data.userId },
+      select: { id: true },
+    });
+
+    if (!target) {
+      return { success: false, error: "Akun pengguna tidak ditemukan." };
+    }
+
+    const temporaryPassword = getTodayPasswordWib();
+    const passwordHash = await hashPassword(temporaryPassword);
+
+    await prisma.user.update({
+      where: { id: parsed.data.userId },
+      data: { passwordHash },
+    });
+
+    revalidateAdminUserPaths();
+    return { success: true, temporaryPassword };
   } catch (error) {
     return handleAdminUserError(error);
   }

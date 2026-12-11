@@ -4,12 +4,18 @@ import { revalidatePath } from "next/cache";
 import { Prisma } from "@/generated/prisma/client";
 import {
   ForbiddenError,
+  hashPassword,
   requireRole,
   UnauthorizedError,
+  verifyPassword,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteFile, uploadFile, type UploadResult } from "@/lib/storage";
-import { selfProfileSchema } from "@/lib/validations/profile";
+import {
+  changeOwnPasswordSchema,
+  selfProfileSchema,
+  type ChangeOwnPasswordInput,
+} from "@/lib/validations/profile";
 import { validateStorageFile } from "@/lib/validations/storage";
 
 export interface ProfileActionResult {
@@ -200,6 +206,66 @@ export async function updateSelfProfileAction(
         error instanceof Error
           ? error.message
           : "Terjadi kesalahan saat memperbarui profil.",
+    };
+  }
+}
+
+export async function changeOwnPasswordAction(
+  input: ChangeOwnPasswordInput
+): Promise<ProfileActionResult> {
+  try {
+    const user = await requireRole(["ADMIN", "STAFF", "TEACHER", "STUDENT"]);
+
+    const parsed = changeOwnPasswordSchema.safeParse(input);
+    if (!parsed.success) {
+      return {
+        success: false,
+        error:
+          parsed.error.issues[0]?.message ?? "Input perubahan password tidak valid.",
+      };
+    }
+
+    const existingUser = await prisma.user.findUnique({
+      where: { id: user.id },
+      select: {
+        id: true,
+        passwordHash: true,
+        isActive: true,
+      },
+    });
+
+    if (!existingUser || !existingUser.isActive) {
+      return { success: false, error: "Akun pengguna tidak ditemukan." };
+    }
+
+    const isCurrentValid = await verifyPassword(
+      parsed.data.currentPassword,
+      existingUser.passwordHash
+    );
+    if (!isCurrentValid) {
+      return {
+        success: false,
+        error: "Password saat ini tidak sesuai.",
+      };
+    }
+
+    const nextPasswordHash = await hashPassword(parsed.data.newPassword);
+
+    await prisma.user.update({
+      where: { id: user.id },
+      data: { passwordHash: nextPasswordHash },
+    });
+
+    return { success: true };
+  } catch (error) {
+    if (error instanceof UnauthorizedError || error instanceof ForbiddenError) {
+      return { success: false, error: error.message };
+    }
+
+    console.error("Gagal mengubah password akun:", error);
+    return {
+      success: false,
+      error: "Terjadi kesalahan saat mengubah password.",
     };
   }
 }

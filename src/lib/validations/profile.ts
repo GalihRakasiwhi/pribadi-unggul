@@ -33,3 +33,30 @@ export const selfProfileSchema = z.object({
 });
 
 export type SelfProfileInput = z.input<typeof selfProfileSchema>;
+
+export const changeOwnPasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1, "Password saat ini wajib diisi."),
+    newPassword: z.string().min(6, "Password baru minimal 6 karakter."),
+    confirmPassword: z
+      .string()
+      .min(1, "Konfirmasi password baru wajib diisi."),
+  })
+  .superRefine((data, ctx) => {
+    if (data.newPassword !== data.confirmPassword) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Konfirmasi password baru tidak cocok.",
+        path: ["confirmPassword"],
+      });
+    }
+    if (data.newPassword === data.currentPassword) {
+      ctx.addIssue({
+        code: "custom",
+        message: "Password baru tidak boleh sama dengan password saat ini.",
+        path: ["newPassword"],
+      });
+    }
+  });
+
+export type ChangeOwnPasswordInput = z.input<typeof changeOwnPasswordSchema>;
