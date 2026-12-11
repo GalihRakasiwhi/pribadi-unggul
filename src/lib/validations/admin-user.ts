@@ -60,3 +60,16 @@ export const updateUserIdentifierSchema = z.object({
 export type UpdateUserIdentifierInput = z.input<
   typeof updateUserIdentifierSchema
 >;
+
+export const adminUpdateUserPasswordSchema = z.object({
+  userId: z.string().trim().min(1, "ID pengguna wajib ada."),
+  newPassword: z.string().min(6, "Password baru minimal 6 karakter."),
+});
+
+export type AdminUpdateUserPasswordInput = z.input<
+  typeof adminUpdateUserPasswordSchema
+>;
+
+export const adminResetUserPasswordSchema = z.object({
+  userId: z.string().trim().min(1, "ID pengguna wajib ada."),
+});

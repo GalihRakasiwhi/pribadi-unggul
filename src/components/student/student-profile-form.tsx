@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { Check, Lock, Trash2, Upload, User as UserIcon } from "lucide-react";
+import { ChangePasswordCard } from "@/components/shared/change-password-card";
 import { PageHeader } from "@/components/shared/page-header";
 import { updateStudentSelfProfileAction } from "@/actions/student-profile.actions";
 import { Button } from "@/components/ui/button";
@@ -381,6 +382,8 @@ export function StudentProfileForm({ profile }: StudentProfileFormProps) {
           </form>
         </CardContent>
       </Card>
+
+      <ChangePasswordCard />
     </div>
   );
 }
