@@ -1,4 +1,4 @@
-import type { Prisma, Role } from "@/generated/prisma/client";
+import { Prisma, type Role } from "@/generated/prisma/client";
 import { prisma } from "@/lib/prisma";
 
 export interface IdentifierRule {
@@ -100,4 +100,59 @@ export async function generateNextIdentifier(
   );
 
   return formatIdentifier(rule.prefix, maxSequence + 1, rule.padLength);
+}
+
+export function isIdentifierUniqueConstraintError(error: unknown): boolean {
+  if (
+    !(error instanceof Prisma.PrismaClientKnownRequestError) ||
+    error.code !== "P2002"
+  ) {
+    return false;
+  }
+
+  const meta = error.meta as Record<string, unknown> | undefined;
+  if (!meta) {
+    return false;
+  }
+
+  const target = meta.target;
+  if (Array.isArray(target) && target.includes("identifier")) {
+    return true;
+  }
+  if (typeof target === "string" && target.includes("identifier")) {
+    return true;
+  }
+
+  // Fallback untuk format error driver adapter PostgreSQL (@prisma/adapter-pg)
+  const serializedMeta = JSON.stringify(meta).toLowerCase();
+  return serializedMeta.includes("identifier");
+}
+
+/**
+ * Membungkus generateNextIdentifier + pembuatan User dalam transaksi Prisma
+ * dengan retry otomatis bila terjadi race condition (P2002 pada kolom identifier).
+ */
+export async function createWithGeneratedIdentifier<T>(
+  roles: Role[],
+  operation: (tx: Prisma.TransactionClient, identifier: string) => Promise<T>,
+  maxAttempts = 5
+): Promise<T> {
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    try {
+      return await prisma.$transaction(async (tx) => {
+        const identifier = await generateNextIdentifier(roles, tx);
+        return operation(tx, identifier);
+      });
+    } catch (error) {
+      const shouldRetry =
+        attempt < maxAttempts && isIdentifierUniqueConstraintError(error);
+      if (!shouldRetry) {
+        throw error;
+      }
+    }
+  }
+
+  throw new Error(
+    "Gagal menghasilkan identifier unik secara otomatis. Silakan coba lagi."
+  );
 }

@@ -10,6 +10,7 @@ import {
   UnauthorizedError,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createWithGeneratedIdentifier } from "@/lib/identifier";
 import {
   safeDeleteUserAccount,
   safeToggleUserActiveStatus,
@@ -26,6 +27,7 @@ import {
 export interface TeacherActionResult {
   success: boolean;
   error?: string;
+  generatedIdentifier?: string;
 }
 
 function handleTeacherError(
@@ -110,56 +112,61 @@ export async function createTeacherAction(
       ? [Role.TEACHER, Role.STAFF]
       : [Role.TEACHER];
 
-    await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          identifier: data.identifier,
-          email: data.email,
-          username: data.username,
-          passwordHash,
-          fullName: data.fullName,
-          gender: data.gender,
-          phone: data.phone,
-          address: data.address,
-          roles,
-          isActive: true,
-        },
-      });
-
-      const teacher = await tx.teacherProfile.create({
-        data: {
-          userId: user.id,
-          bio: data.bio,
-        },
-      });
-
-      if (data.isAlsoStaff) {
-        await tx.staffProfile.create({
-          data: { userId: user.id },
+    const generatedIdentifier = await createWithGeneratedIdentifier(
+      roles,
+      async (tx, identifier) => {
+        const user = await tx.user.create({
+          data: {
+            identifier,
+            email: data.email,
+            username: data.username,
+            passwordHash,
+            fullName: data.fullName,
+            gender: data.gender,
+            phone: data.phone,
+            address: data.address,
+            roles,
+            isActive: true,
+          },
         });
-      }
 
-      if (data.subjectIds.length > 0) {
-        await tx.teacherSubject.createMany({
-          data: data.subjectIds.map((subjectId) => ({
-            teacherId: teacher.id,
-            subjectId,
-          })),
+        const teacher = await tx.teacherProfile.create({
+          data: {
+            userId: user.id,
+            bio: data.bio,
+          },
         });
-      }
 
-      if (data.gradeLevelIds.length > 0) {
-        await tx.teacherGradeLevel.createMany({
-          data: data.gradeLevelIds.map((gradeLevelId) => ({
-            teacherId: teacher.id,
-            gradeLevelId,
-          })),
-        });
+        if (data.isAlsoStaff) {
+          await tx.staffProfile.create({
+            data: { userId: user.id },
+          });
+        }
+
+        if (data.subjectIds.length > 0) {
+          await tx.teacherSubject.createMany({
+            data: data.subjectIds.map((subjectId) => ({
+              teacherId: teacher.id,
+              subjectId,
+            })),
+          });
+        }
+
+        if (data.gradeLevelIds.length > 0) {
+          await tx.teacherGradeLevel.createMany({
+            data: data.gradeLevelIds.map((gradeLevelId) => ({
+              teacherId: teacher.id,
+              gradeLevelId,
+            })),
+          });
+        }
+
+        return identifier;
       }
-    });
+    );
 
     revalidateTeacherPaths();
-    return { success: true };
+    return { success: true, generatedIdentifier };
   } catch (error) {
     return handleTeacherError(error, "Data Guru");
   }

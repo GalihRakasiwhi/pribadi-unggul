@@ -226,15 +226,23 @@ export function StudentsManager({
   async function handleSubmitStudent(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
+    setSuccessMsg(null);
 
-    const payload = {
+    const { identifier: _ignoredIdentifier, ...restForm } = form;
+    void _ignoredIdentifier;
+
+    const createPayload = {
+      ...restForm,
+      monthlyTarget: Number(form.monthlyTarget),
+    };
+    const updatePayload = {
       ...form,
       monthlyTarget: Number(form.monthlyTarget),
     };
 
     const parsed = editingId
-      ? updateStudentSchema.safeParse(payload)
-      : createStudentSchema.safeParse(payload);
+      ? updateStudentSchema.safeParse(updatePayload)
+      : createStudentSchema.safeParse(createPayload);
 
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "Input tidak valid.");
@@ -244,15 +252,25 @@ export function StudentsManager({
     setIsBusy(true);
     try {
       const result = editingId
-        ? await updateStudentAction(editingId, payload)
-        : await createStudentAction(payload);
+        ? await updateStudentAction(editingId, updatePayload)
+        : await createStudentAction(createPayload);
 
       if (!result.success) {
         setFormError(result.error ?? "Gagal menyimpan data siswa.");
         return;
       }
 
+      const wasCreating = !editingId;
       closeForm();
+      if (wasCreating) {
+        setSuccessMsg(
+          result.generatedIdentifier
+            ? `Akun siswa berhasil dibuat dengan identifier ${result.generatedIdentifier}.`
+            : "Akun siswa berhasil dibuat."
+        );
+      } else {
+        setSuccessMsg("Data siswa berhasil diperbarui.");
+      }
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -396,28 +414,38 @@ export function StudentsManager({
               </div>
             )}
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              <div className="space-y-2">
-                <Label htmlFor="student-identifier">
-                  Identifier / NIS *
-                </Label>
-                <Input
-                  id="student-identifier"
-                  value={form.identifier}
-                  onChange={(e) =>
-                    setForm({ ...form, identifier: e.target.value })
-                  }
-                  placeholder="Contoh: SISWA-001"
-                  disabled={
-                    isBusy || (Boolean(editingId) && !canEditIdentifier)
-                  }
-                />
-                {Boolean(editingId) && !canEditIdentifier && (
-                  <p className="text-[11px] text-muted-foreground">
-                    Perubahan identifier hanya dapat dilakukan oleh ADMIN.
-                  </p>
-                )}
+            {!editingId && (
+              <div className="rounded-lg border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Identifier / NIS Otomatis:
+                </span>{" "}
+                Nomor induk siswa (format <code>S-0001</code>) akan dibuat
+                otomatis oleh sistem setelah akun disimpan.
               </div>
+            )}
+
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              {Boolean(editingId) && (
+                <div className="space-y-2">
+                  <Label htmlFor="student-identifier">
+                    Identifier / NIS *
+                  </Label>
+                  <Input
+                    id="student-identifier"
+                    value={form.identifier}
+                    onChange={(e) =>
+                      setForm({ ...form, identifier: e.target.value })
+                    }
+                    placeholder="Contoh: S-0001"
+                    disabled={isBusy || !canEditIdentifier}
+                  />
+                  {!canEditIdentifier && (
+                    <p className="text-[11px] text-muted-foreground">
+                      Perubahan identifier hanya dapat dilakukan oleh ADMIN.
+                    </p>
+                  )}
+                </div>
+              )}
 
               <div className="space-y-2">
                 <Label htmlFor="student-fullname">Nama Lengkap *</Label>

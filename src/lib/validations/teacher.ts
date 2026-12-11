@@ -25,7 +25,6 @@ const optionalPasswordSchema = z.preprocess(
 );
 
 const baseTeacherFields = {
-  identifier: z.string().trim().min(1, "Identifier / kode guru wajib diisi."),
   fullName: z.string().trim().min(1, "Nama lengkap wajib diisi."),
   gender: z.enum(["MALE", "FEMALE"]).default("MALE"),
   email: optionalEmailSchema,
@@ -46,6 +45,7 @@ export const createTeacherSchema = z.object({
 export type CreateTeacherInput = z.input<typeof createTeacherSchema>;
 
 export const updateTeacherSchema = z.object({
+  identifier: z.string().trim().min(1, "Identifier / kode guru wajib diisi."),
   ...baseTeacherFields,
   password: optionalPasswordSchema,
 });

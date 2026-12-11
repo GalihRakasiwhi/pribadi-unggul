@@ -9,6 +9,7 @@ import {
   UnauthorizedError,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createWithGeneratedIdentifier } from "@/lib/identifier";
 import {
   countOtherActiveAdmins,
   safeDeleteUserAccount,
@@ -26,6 +27,7 @@ import {
 export interface AdminUserActionResult {
   success: boolean;
   error?: string;
+  generatedIdentifier?: string;
 }
 
 function handleAdminUserError(error: unknown): AdminUserActionResult {
@@ -87,49 +89,54 @@ export async function createStaffUserAction(
     const needsTeacherProfile = data.roles.includes("TEACHER");
     const needsStudentProfile = data.roles.includes("STUDENT");
 
-    await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          identifier: data.identifier,
-          email: data.email,
-          username: data.username,
-          passwordHash,
-          fullName: data.fullName,
-          gender: data.gender,
-          phone: data.phone,
-          address: data.address,
-          roles: data.roles,
-          isActive: true,
-        },
-      });
-
-      if (needsStaffProfile) {
-        await tx.staffProfile.create({
+    const generatedIdentifier = await createWithGeneratedIdentifier(
+      data.roles,
+      async (tx, identifier) => {
+        const user = await tx.user.create({
           data: {
-            userId: user.id,
-            position: data.position,
-            notes: data.notes,
-            canAssistSessionInput: data.canAssistSessionInput,
-            canManageTeacherStaffRole: data.canManageTeacherStaffRole,
+            identifier,
+            email: data.email,
+            username: data.username,
+            passwordHash,
+            fullName: data.fullName,
+            gender: data.gender,
+            phone: data.phone,
+            address: data.address,
+            roles: data.roles,
+            isActive: true,
           },
         });
-      }
 
-      if (needsTeacherProfile) {
-        await tx.teacherProfile.create({
-          data: { userId: user.id },
-        });
-      }
+        if (needsStaffProfile) {
+          await tx.staffProfile.create({
+            data: {
+              userId: user.id,
+              position: data.position,
+              notes: data.notes,
+              canAssistSessionInput: data.canAssistSessionInput,
+              canManageTeacherStaffRole: data.canManageTeacherStaffRole,
+            },
+          });
+        }
 
-      if (needsStudentProfile) {
-        await tx.studentProfile.create({
-          data: { userId: user.id },
-        });
+        if (needsTeacherProfile) {
+          await tx.teacherProfile.create({
+            data: { userId: user.id },
+          });
+        }
+
+        if (needsStudentProfile) {
+          await tx.studentProfile.create({
+            data: { userId: user.id },
+          });
+        }
+
+        return identifier;
       }
-    });
+    );
 
     revalidateAdminUserPaths();
-    return { success: true };
+    return { success: true, generatedIdentifier };
   } catch (error) {
     return handleAdminUserError(error);
   }
