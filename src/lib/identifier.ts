@@ -1,0 +1,103 @@
+import type { Prisma, Role } from "@/generated/prisma/client";
+import { prisma } from "@/lib/prisma";
+
+export interface IdentifierRule {
+  role: Role;
+  prefix: string;
+  padLength: number;
+}
+
+// Urutan prioritas multi-role: ADMIN > TEACHER > STAFF > STUDENT
+const ROLE_PRIORITY: readonly Role[] = [
+  "ADMIN",
+  "TEACHER",
+  "STAFF",
+  "STUDENT",
+];
+
+const IDENTIFIER_RULES: Record<Role, IdentifierRule> = {
+  ADMIN: { role: "ADMIN", prefix: "A-", padLength: 3 },
+  TEACHER: { role: "TEACHER", prefix: "G-", padLength: 4 },
+  STAFF: { role: "STAFF", prefix: "St-", padLength: 4 },
+  STUDENT: { role: "STUDENT", prefix: "S-", padLength: 4 },
+};
+
+export function resolveIdentifierRule(roles: Role[]): IdentifierRule {
+  if (roles.length === 0) {
+    throw new Error(
+      "Minimal satu role wajib diberikan untuk membuat identifier."
+    );
+  }
+
+  for (const priorityRole of ROLE_PRIORITY) {
+    if (roles.includes(priorityRole)) {
+      return IDENTIFIER_RULES[priorityRole];
+    }
+  }
+
+  throw new Error("Role tidak dikenali untuk pembuatan identifier.");
+}
+
+export function extractMaxSequence(
+  identifiers: string[],
+  prefix: string
+): number {
+  let maxSequence = 0;
+
+  for (const identifier of identifiers) {
+    if (!identifier.startsWith(prefix)) {
+      continue;
+    }
+
+    const suffix = identifier.slice(prefix.length);
+    if (!/^\d+$/.test(suffix)) {
+      continue;
+    }
+
+    const parsed = Number.parseInt(suffix, 10);
+    if (Number.isSafeInteger(parsed) && parsed > maxSequence) {
+      maxSequence = parsed;
+    }
+  }
+
+  return maxSequence;
+}
+
+export function formatIdentifier(
+  prefix: string,
+  sequence: number,
+  padLength: number
+): string {
+  return `${prefix}${String(sequence).padStart(padLength, "0")}`;
+}
+
+type PrismaClientOrTx = typeof prisma | Prisma.TransactionClient;
+
+/**
+ * Menghasilkan identifier unik berikutnya berdasarkan prioritas role
+ * (ADMIN > TEACHER > STAFF > STUDENT) dari nomor urut terbesar yang sudah ada.
+ */
+export async function generateNextIdentifier(
+  roles: Role[],
+  db: PrismaClientOrTx = prisma
+): Promise<string> {
+  const rule = resolveIdentifierRule(roles);
+
+  const existingUsers = await db.user.findMany({
+    where: {
+      identifier: {
+        startsWith: rule.prefix,
+      },
+    },
+    select: {
+      identifier: true,
+    },
+  });
+
+  const maxSequence = extractMaxSequence(
+    existingUsers.map((u) => u.identifier),
+    rule.prefix
+  );
+
+  return formatIdentifier(rule.prefix, maxSequence + 1, rule.padLength);
+}

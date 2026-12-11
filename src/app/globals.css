@@ -1,26 +1,198 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+  --font-heading: var(--font-plus-jakarta-sans), ui-sans-serif, system-ui, sans-serif;
+
+  /* Core Shadcn Semantic Colors */
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  /* Brand & Soft Tinted Tokens (Pribadi Unggul) */
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-soft-foreground: var(--primary-soft-foreground);
+  --color-brand-teal: var(--brand-teal);
+  --color-brand-teal-foreground: var(--brand-teal-foreground);
+  --color-brand-teal-soft: var(--brand-teal-soft);
+  --color-brand-teal-soft-foreground: var(--brand-teal-soft-foreground);
+  --color-brand-orange: var(--brand-orange);
+  --color-brand-orange-foreground: var(--brand-orange-foreground);
+  --color-brand-orange-soft: var(--brand-orange-soft);
+  --color-brand-orange-soft-foreground: var(--brand-orange-soft-foreground);
+  --color-destructive-soft: var(--destructive-soft);
+  --color-destructive-soft-foreground: var(--destructive-soft-foreground);
+
+  /* Sidebar Tokens */
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  /* Chart Tokens */
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+
+  /* Radius Scale */
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.2);
+  --radius-2xl: calc(var(--radius) * 1.6);
+  --radius-3xl: calc(var(--radius) * 2);
+  --radius-4xl: calc(var(--radius) * 2.4);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  --background: #f8fafc;
+  --foreground: #0f172a;
+  --card: #ffffff;
+  --card-foreground: #0f172a;
+  --popover: #ffffff;
+  --popover-foreground: #0f172a;
+
+  --primary: #1172ba;
+  --primary-foreground: #ffffff;
+  --primary-soft: #e9f1ff;
+  --primary-soft-foreground: #00497c;
+
+  --secondary: #f1f5f9;
+  --secondary-foreground: #0f172a;
+  --muted: #f1f5f9;
+  --muted-foreground: #64748b;
+  --accent: #e9f1ff;
+  --accent-foreground: #00497c;
+
+  --destructive: #ba1a1a;
+  --destructive-foreground: #ffffff;
+  --destructive-soft: #ffedea;
+  --destructive-soft-foreground: #93000a;
+
+  --brand-teal: #00a99d;
+  --brand-teal-foreground: #ffffff;
+  --brand-teal-soft: #e6f7f5;
+  --brand-teal-soft-foreground: #00504a;
+
+  --brand-orange: #f79226;
+  --brand-orange-foreground: #2e1500;
+  --brand-orange-soft: #ffeee2;
+  --brand-orange-soft-foreground: #6c3a00;
+
+  --border: #e2e8f0;
+  --input: #cbd5e1;
+  --ring: #1172ba;
+
+  --chart-1: #1172ba;
+  --chart-2: #00a99d;
+  --chart-3: #f79226;
+  --chart-4: #6366f1;
+  --chart-5: #64748b;
+
+  --radius: 0.625rem;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0f172a;
+  --sidebar-primary: #1172ba;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #e9f1ff;
+  --sidebar-accent-foreground: #1172ba;
+  --sidebar-border: #e2e8f0;
+  --sidebar-ring: #1172ba;
+}
+
+.dark {
+  --background: #0b1220;
+  --foreground: #f8fafc;
+  --card: #111a2e;
+  --card-foreground: #f8fafc;
+  --popover: #111a2e;
+  --popover-foreground: #f8fafc;
+
+  --primary: #3898e0;
+  --primary-foreground: #07131f;
+  --primary-soft: #102a45;
+  --primary-soft-foreground: #93c5fd;
+
+  --secondary: #1e293b;
+  --secondary-foreground: #f8fafc;
+  --muted: #1e293b;
+  --muted-foreground: #94a3b8;
+  --accent: #102a45;
+  --accent-foreground: #93c5fd;
+
+  --destructive: #f87171;
+  --destructive-foreground: #2b0707;
+  --destructive-soft: #3b1316;
+  --destructive-soft-foreground: #fca5a5;
+
+  --brand-teal: #14b8a6;
+  --brand-teal-foreground: #042f2e;
+  --brand-teal-soft: #0d2f2d;
+  --brand-teal-soft-foreground: #5eead4;
+
+  --brand-orange: #fb923c;
+  --brand-orange-foreground: #2e1500;
+  --brand-orange-soft: #3a200a;
+  --brand-orange-soft-foreground: #fdba74;
+
+  --border: #1e293b;
+  --input: #334155;
+  --ring: #3898e0;
+
+  --chart-1: #3898e0;
+  --chart-2: #14b8a6;
+  --chart-3: #fb923c;
+  --chart-4: #818cf8;
+  --chart-5: #94a3b8;
+
+  --sidebar: #111a2e;
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: #3898e0;
+  --sidebar-primary-foreground: #07131f;
+  --sidebar-accent: #102a45;
+  --sidebar-accent-foreground: #93c5fd;
+  --sidebar-border: #1e293b;
+  --sidebar-ring: #3898e0;
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    @apply bg-background text-foreground;
+  }
+
+  html {
+    @apply font-sans;
+  }
 }
