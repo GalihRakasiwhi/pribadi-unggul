@@ -36,6 +36,8 @@ Dokumen ini merangkum daftar file utama yang telah dibuat beserta alur kerjanya 
 - `src/lib/validations/profile.ts` — Skema Zod pembaruan profil mandiri `ADMIN`, `STAFF`, dan `TEACHER` (`staffTeacherSelfProfileSchema`).
 - `src/lib/validations/admin-user.ts` — Skema Zod manajemen akun staff/user oleh `ADMIN` (`createStaffUserSchema`, `updateUserRolesSchema`, `toggleStaffAssistPermissionSchema`).
 - `src/lib/self-profile.ts` — Helper server (`getSelfProfileData`) untuk memuat data profil mandiri `ADMIN`/`STAFF`/`TEACHER`.
+- `src/lib/user-lifecycle.ts` — Helper terpusat siklus hidup akun (`countOtherActiveAdmins`, `safeToggleUserActiveStatus`, `safeDeleteUserAccount`) untuk proteksi relasi historis, blokir penonaktifan guru dengan jadwal `isCompleted = false`, dan proteksi akun `ADMIN` aktif terakhir.
+- `src/lib/identifier.ts` — Generator `User.identifier` otomatis (`generateNextIdentifier`, `resolveIdentifierRule`, `extractMaxSequence`, `formatIdentifier`) serta wrapper transaksi tahan race condition (`createWithGeneratedIdentifier`, `isIdentifierUniqueConstraintError`).
 - `src/lib/payroll.ts` — Utilitas perhitungan upah guru murni (`calculateTeacherPayroll`, `formatRupiah`) berdasarkan pencocokan eksak jenjang (`SD`/`SMP`/`SMA`) dan tahun pelaksanaan (`effectiveYear`).
 - `src/lib/storage.ts` — Abstraksi upload & hapus file (`uploadFile`, `deleteFile`) terhubung ke Cloudinary di bawah root folder `STORAGE_ROOT_FOLDER = "pribadi-unggul"`.
 - `src/lib/role-routes.ts` — Mapping `Role` ke rute dashboard (`ADMIN`/`STAFF` → `/staff`, `TEACHER` → `/teacher`, `STUDENT` → `/student`) dan label tampilan role.
@@ -281,3 +283,34 @@ Berikut ringkasan titik pengecekan hak akses `ADMIN` (termasuk izin granular `St
 | `src/actions/admin-user.actions.ts` | `createStaffUserAction`, `updateUserIdentifierAction`, `toggleStaffTeacherRolePermissionAction` | `createStaffUserSchema` (termasuk `canManageTeacherStaffRole`) & `updateUserIdentifierSchema` (`src/lib/validations/admin-user.ts`) | Ketiga action dikunci penuh dengan `await requireRole(["ADMIN"])` di baris awal. `updateUserIdentifierAction` memvalidasi `userId` & `identifier` via Zod dan menangani konflik unik (`P2002`), sedangkan `toggleStaffTeacherRolePermissionAction` memverifikasi target ber-role `STAFF`/`ADMIN` lalu melakukan `staffProfile.upsert`. |
 
 *(Catatan sinkronisasi UI: halaman server `/staff/profile`, `/teacher/profile`, `/staff/teachers`, dan `/staff/students` menghitung `canEditIdentifier={user.roles.includes("ADMIN")}` dan `/staff/teachers` menghitung `canManageTeacherStaffRole` dari database untuk mengunci/menyembunyikan kontrol di client agar selaras dengan proteksi server di atas.)*
+
+---
+
+## 13. Generator Identifier Otomatis & Proteksi Race Condition (Issue #63 & #65)
+
+### A. Ringkasan Pekerjaan
+1. **Helper Generator Identifier (`src/lib/identifier.ts` — Issue #63):**
+   - Menetapkan format baku `User.identifier` per role:
+     - `ADMIN` → `A-` dengan 3 digit zero-padding (`A-001`, ..., `A-999`, `A-1000`).
+     - `TEACHER` → `G-` dengan 4 digit zero-padding (`G-0001`, ..., `G-9999`, `G-10000`).
+     - `STAFF` → `St-` dengan 4 digit zero-padding (`St-0001`, ..., `St-9999`, `St-10000`).
+     - `STUDENT` → `S-` dengan 4 digit zero-padding (`S-0001`, ..., `S-9999`, `S-10000`).
+   - Menentukan aturan prioritas multi-role melalui `resolveIdentifierRule(roles)`: **`ADMIN` > `TEACHER` > `STAFF` > `STUDENT`** (contoh: akun `["TEACHER", "STAFF"]` otomatis memakai prefix `G-`).
+   - Mengambil nomor urut terbesar melalui `generateNextIdentifier(roles, db?)` dengan query `startsWith: rule.prefix` (tanda `-` menjaga `St-` dan `S-` tidak saling bentrok) dan ekstraksi angka ketat `/^\d+$/` via `extractMaxSequence(...)` — **bukan `count()`** (aman terhadap celah nomor akibat hapus akun) dan **bukan string sort** (aman saat nomor melewati `999`/`9999` tanpa terpotong).
+2. **Integrasi Server Actions, Proteksi Race Condition, & Penyesuaian Form (Issue #65):**
+   - Menambahkan `isIdentifierUniqueConstraintError(error)` dan `createWithGeneratedIdentifier(roles, operation, maxAttempts = 5)` di `src/lib/identifier.ts`.
+   - Menghapus kewajiban input `identifier` pada skema Create (`createStaffUserSchema`, `createTeacherSchema`, `createStudentSchema`) sambil mempertahankannya pada skema Update (`updateUserIdentifierSchema`, `updateTeacherSchema`, `updateStudentSchema`) untuk koreksi manual khusus `ADMIN`.
+   - Mengintegrasikan `createWithGeneratedIdentifier` pada `createStaffUserAction`, `createTeacherAction`, dan `createStudentAction`, serta mengembalikan `generatedIdentifier` ke UI.
+   - Memperbarui form tambah akun di `admin-users-manager.tsx`, `teachers-manager.tsx`, dan `students-manager.tsx` agar menampilkan kotak info *Identifier Otomatis* (tanpa input manual saat mode Tambah) dan menampilkan identifier yang dihasilkan pada notifikasi sukses.
+
+### B. Alur Kerja End-to-End Pembuatan & Pembaruan Akun
+1. **Input & Validasi Client:** `ADMIN`/`STAFF` mengisi form tambah user/guru/siswa tanpa kolom `identifier` → validasi client via skema Zod Create (`*.safeParse()`).
+2. **Validasi Server & Hashing Sekali:** Server Action memverifikasi RBAC (`requireRole`), memvalidasi ulang payload via Zod, lalu menghitung `passwordHash` (`bcryptjs`) **satu kali sebelum transaksi** agar retry tidak mengulang hashing.
+3. **Transaksi + Generate + Retry Race Condition (`createWithGeneratedIdentifier`):**
+   - Membuka `prisma.$transaction(async (tx) => { ... })`.
+   - Memanggil `generateNextIdentifier(roles, tx)` untuk membaca nomor terbesar pada prefix terkait lalu menghitung `maxSequence + 1` dengan `padStart`.
+   - Menyimpan `User` beserta profil relasi (`StaffProfile`, `TeacherProfile`, `StudentProfile`, mapel/jenjang, atau riwayat sekolah awal) secara atomik.
+   - **Jika dua admin menyimpan di detik yang sama:** PostgreSQL melempar `P2002` pada kolom `identifier`. `isIdentifierUniqueConstraintError(error)` mendeteksinya (mendukung `meta.target` maupun `driverAdapterError` pada `@prisma/adapter-pg`) lalu otomatis mengulang transaksi hingga maksimal 5 kali dengan nomor urut terbaru.
+   - **Jika `P2002` berasal dari `email` atau `username`:** Tidak di-retry; error langsung diteruskan ke handler error ramah agar user diberi tahu bahwa email/username sudah terpakai.
+4. **Respons & Pembaruan UI:** Server Action memanggil `revalidatePath(...)` dan mengembalikan `{ success: true, generatedIdentifier }` → UI menampilkan pesan sukses berisi identifier baru (misal `G-0001` / `St-0001` / `S-0001`) dan `router.refresh()`.
+5. **Aturan Edit Akun Tetap Terjaga:** Saat mengedit profil atau mengubah role (`updateUserRolesAction`, `updateTeacherAction`, `updateStudentAction`), `identifier` **tidak pernah berubah otomatis**; koreksi manual `identifier` hanya diperbolehkan bagi akun dengan role `ADMIN`.
