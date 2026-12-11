@@ -9,6 +9,7 @@ import {
   UnauthorizedError,
 } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
+import { createWithGeneratedIdentifier } from "@/lib/identifier";
 import {
   safeDeleteUserAccount,
   safeToggleUserActiveStatus,
@@ -25,6 +26,7 @@ import {
 export interface StudentActionResult {
   success: boolean;
   error?: string;
+  generatedIdentifier?: string;
 }
 
 function handleStudentError(
@@ -85,51 +87,56 @@ export async function createStudentAction(
     const data = parsed.data;
     const passwordHash = await hashPassword(data.password);
 
-    await prisma.$transaction(async (tx) => {
-      const user = await tx.user.create({
-        data: {
-          identifier: data.identifier,
-          email: data.email,
-          username: data.username,
-          passwordHash,
-          fullName: data.fullName,
-          gender: data.gender,
-          phone: data.phone,
-          address: data.address,
-          roles: [Role.STUDENT],
-          isActive: true,
-        },
-      });
-
-      const student = await tx.studentProfile.create({
-        data: {
-          userId: user.id,
-          parentName: data.parentName,
-          parentPhone: data.parentPhone,
-          monthlyTarget: data.monthlyTarget,
-        },
-      });
-
-      if (
-        data.initialSchoolId &&
-        data.initialClassName &&
-        data.initialAcademicYear
-      ) {
-        await tx.studentAcademicHistory.create({
+    const generatedIdentifier = await createWithGeneratedIdentifier(
+      [Role.STUDENT],
+      async (tx, identifier) => {
+        const user = await tx.user.create({
           data: {
-            studentId: student.id,
-            schoolId: data.initialSchoolId,
-            level: data.initialLevel,
-            className: data.initialClassName,
-            academicYear: data.initialAcademicYear,
-            isCurrent: true,
+            identifier,
+            email: data.email,
+            username: data.username,
+            passwordHash,
+            fullName: data.fullName,
+            gender: data.gender,
+            phone: data.phone,
+            address: data.address,
+            roles: [Role.STUDENT],
+            isActive: true,
           },
         });
+
+        const student = await tx.studentProfile.create({
+          data: {
+            userId: user.id,
+            parentName: data.parentName,
+            parentPhone: data.parentPhone,
+            monthlyTarget: data.monthlyTarget,
+          },
+        });
+
+        if (
+          data.initialSchoolId &&
+          data.initialClassName &&
+          data.initialAcademicYear
+        ) {
+          await tx.studentAcademicHistory.create({
+            data: {
+              studentId: student.id,
+              schoolId: data.initialSchoolId,
+              level: data.initialLevel,
+              className: data.initialClassName,
+              academicYear: data.initialAcademicYear,
+              isCurrent: true,
+            },
+          });
+        }
+
+        return identifier;
       }
-    });
+    );
 
     revalidateStudentPaths();
-    return { success: true };
+    return { success: true, generatedIdentifier };
   } catch (error) {
     return handleStudentError(error, "Data Siswa");
   }

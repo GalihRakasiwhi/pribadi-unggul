@@ -25,7 +25,6 @@ const uniqueRolesSchema = z
   });
 
 export const createStaffUserSchema = z.object({
-  identifier: z.string().trim().min(1, "Identifier wajib diisi."),
   fullName: z.string().trim().min(1, "Nama lengkap wajib diisi."),
   gender: z.enum(["MALE", "FEMALE"]).default("MALE"),
   password: z.string().min(6, "Password minimal 6 karakter."),

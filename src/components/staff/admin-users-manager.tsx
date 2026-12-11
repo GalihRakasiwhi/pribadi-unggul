@@ -76,7 +76,6 @@ export interface AdminUserListItem {
 const ALL_ROLES: Role[] = ["STAFF", "ADMIN", "TEACHER", "STUDENT"];
 
 interface CreateUserFormState {
-  identifier: string;
   fullName: string;
   gender: Gender;
   password: string;
@@ -92,7 +91,6 @@ interface CreateUserFormState {
 }
 
 const EMPTY_CREATE_FORM: CreateUserFormState = {
-  identifier: "",
   fullName: "",
   gender: "MALE",
   password: "",
@@ -192,7 +190,11 @@ export function AdminUsersManager({
 
       setForm(EMPTY_CREATE_FORM);
       setIsCreateOpen(false);
-      setSuccessMsg("Akun pengguna baru berhasil dibuat.");
+      setSuccessMsg(
+        result.generatedIdentifier
+          ? `Akun pengguna baru berhasil dibuat dengan identifier ${result.generatedIdentifier}.`
+          : "Akun pengguna baru berhasil dibuat."
+      );
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -401,20 +403,16 @@ export function AdminUsersManager({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="space-y-2">
-                  <Label htmlFor="admin-user-identifier">Identifier *</Label>
-                  <Input
-                    id="admin-user-identifier"
-                    value={form.identifier}
-                    onChange={(e) =>
-                      setForm({ ...form, identifier: e.target.value })
-                    }
-                    placeholder="Contoh: STAFF-001"
-                    disabled={isBusy}
-                  />
-                </div>
+              <div className="rounded-lg border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                <span className="font-medium text-foreground">
+                  Identifier Otomatis:
+                </span>{" "}
+                Sistem membuat identifier sesuai prioritas role (ADMIN:{" "}
+                <code>A-001</code>, Guru: <code>G-0001</code>, Staff:{" "}
+                <code>St-0001</code>, Siswa: <code>S-0001</code>).
+              </div>
 
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
                 <div className="space-y-2">
                   <Label htmlFor="admin-user-fullname">Nama Lengkap *</Label>
                   <Input

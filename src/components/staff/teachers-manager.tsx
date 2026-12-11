@@ -235,10 +235,14 @@ export function TeachersManager({
   async function handleSubmitTeacher(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setFormError(null);
+    setSuccessMsg(null);
+
+    const { identifier: _ignoredIdentifier, ...createPayload } = form;
+    void _ignoredIdentifier;
 
     const parsed = editingId
       ? updateTeacherSchema.safeParse(form)
-      : createTeacherSchema.safeParse(form);
+      : createTeacherSchema.safeParse(createPayload);
 
     if (!parsed.success) {
       setFormError(parsed.error.issues[0]?.message ?? "Input tidak valid.");
@@ -249,14 +253,24 @@ export function TeachersManager({
     try {
       const result = editingId
         ? await updateTeacherAction(editingId, form)
-        : await createTeacherAction(form);
+        : await createTeacherAction(createPayload);
 
       if (!result.success) {
         setFormError(result.error ?? "Gagal menyimpan data guru.");
         return;
       }
 
+      const wasCreating = !editingId;
       closeForm();
+      if (wasCreating) {
+        setSuccessMsg(
+          result.generatedIdentifier
+            ? `Akun guru berhasil dibuat dengan identifier ${result.generatedIdentifier}.`
+            : "Akun guru berhasil dibuat."
+        );
+      } else {
+        setSuccessMsg("Data guru berhasil diperbarui.");
+      }
       router.refresh();
     } finally {
       setIsBusy(false);
@@ -417,28 +431,38 @@ export function TeachersManager({
                 </div>
               )}
 
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                <div className="space-y-2">
-                  <Label htmlFor="teacher-identifier">
-                    Identifier / Kode Guru *
-                  </Label>
-                  <Input
-                    id="teacher-identifier"
-                    value={form.identifier}
-                    onChange={(e) =>
-                      setForm({ ...form, identifier: e.target.value })
-                    }
-                    placeholder="Contoh: GURU-001"
-                    disabled={
-                      isBusy || (Boolean(editingId) && !canEditIdentifier)
-                    }
-                  />
-                  {Boolean(editingId) && !canEditIdentifier && (
-                    <p className="text-[11px] text-muted-foreground">
-                      Perubahan identifier hanya dapat dilakukan oleh ADMIN.
-                    </p>
-                  )}
+              {!editingId && (
+                <div className="rounded-lg border bg-muted/40 px-3.5 py-2.5 text-xs text-muted-foreground">
+                  <span className="font-medium text-foreground">
+                    Identifier Otomatis:
+                  </span>{" "}
+                  Kode guru (format <code>G-0001</code>) akan dibuat otomatis
+                  oleh sistem setelah akun disimpan.
                 </div>
+              )}
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {Boolean(editingId) && (
+                  <div className="space-y-2">
+                    <Label htmlFor="teacher-identifier">
+                      Identifier / Kode Guru *
+                    </Label>
+                    <Input
+                      id="teacher-identifier"
+                      value={form.identifier}
+                      onChange={(e) =>
+                        setForm({ ...form, identifier: e.target.value })
+                      }
+                      placeholder="Contoh: G-0001"
+                      disabled={isBusy || !canEditIdentifier}
+                    />
+                    {!canEditIdentifier && (
+                      <p className="text-[11px] text-muted-foreground">
+                        Perubahan identifier hanya dapat dilakukan oleh ADMIN.
+                      </p>
+                    )}
+                  </div>
+                )}
 
                 <div className="space-y-2">
                   <Label htmlFor="teacher-fullname">Nama Lengkap *</Label>
